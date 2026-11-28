@@ -4,6 +4,7 @@ const gl = cv.getContext('webgl2', { antialias: true, alpha: false, powerPrefere
 const GL_OK = !!gl;
 const FOG = [0.80, 0.91, 1.0];
 const SUN = (() => { const v = [0.5, 0.62, -0.6], l = Math.hypot(...v); return v.map(a => a / l); })();
+const S_TOUCH = () => matchMedia('(pointer:coarse)').matches;
 let prog, sprog, U = {}, SU = {};
 const M = {
   mul(a, b) { const o = new Float32Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k]; o[c * 4 + r] = s; } return o; },
@@ -145,17 +146,21 @@ function uploadTex(tex, src) {
   if (ANISO) gl.texParameterf(gl.TEXTURE_2D, ANISO.TEXTURE_MAX_ANISOTROPY_EXT, ANISO_MAX);
   gl.bindTexture(gl.TEXTURE_2D, atlasTex);
 }
+let texBudget = 1;   // at most one new card is built per frame, so walking into a hall never freezes the game
 function getTex(i) {
   let e = texCache.get(i);
   if (!e) {
+    if (texBudget <= 0) return null;
+    texBudget--;
     if (!ANISO) { ANISO = gl.getExtension('EXT_texture_filter_anisotropic') || false; if (ANISO) ANISO_MAX = Math.min(8, gl.getParameter(ANISO.MAX_TEXTURE_MAX_ANISOTROPY_EXT)); }
     const ex = EXH[i]; e = { tex: gl.createTexture(), used: texFrame };
     texCache.set(i, e); uploadTex(e.tex, exhibitCanvas(ex));
     loadExhibitAssets(ex, () => { if (texCache.get(i) === e) uploadTex(e.tex, exhibitCanvas(ex)); });
-    if (texCache.size > 14) {
+    while (texCache.size > 8) {   // keep video memory small: release the least recently seen cards
       let old = null, oi = -1;
-      for (const [k, v] of texCache) if (k !== i && v.used < texFrame - 30 && (!old || v.used < old.used)) { old = v; oi = k; }
-      if (old) { gl.deleteTexture(old.tex); texCache.delete(oi); }
+      for (const [k, v] of texCache) if (k !== i && v.used < texFrame - 2 && (!old || v.used < old.used)) { old = v; oi = k; }
+      if (!old) break;
+      gl.deleteTexture(old.tex); texCache.delete(oi);
     }
   }
   e.used = texFrame; return e.tex;
@@ -275,13 +280,14 @@ function drawNPCs(cam) {
 // certificates hanging on the hall walls
 function drawPics(cam) {
   for (const q of PICS) {
-    if (Math.hypot(q.x + 3 - cam.x, q.z - cam.z) > 42) continue;
+    if (Math.hypot(q.x + 3 - cam.x, q.z - cam.z) > 30) continue;
+    const tex = getTex(q.i); if (!tex) continue;
     const x = q.x, y = q.y, z = q.z, w = q.w, h = q.h;
     const p = q.dir > 0 ? [[x, y, z], [x + w, y, z], [x + w, y + h, z], [x, y + h, z]] : [[x + w, y, z], [x, y, z], [x, y + h, z], [x + w, y + h, z]];
     const e = .16, gz = q.dir > 0 ? z - .009 : z + .009;
     const gp = q.dir > 0 ? [[x - e, y - e, gz], [x + w + e, y - e, gz], [x + w + e, y + h + e, gz], [x - e, y + h + e, gz]] : [[x + w + e, y - e, gz], [x - e, y - e, gz], [x - e, y + h + e, gz], [x + w + e, y + h + e, gz]];
     texQuad(goldTex, gp, 1.0);
-    texQuad(getTex(q.i), p, 1.12);
+    texQuad(tex, p, 1.12);
   }
   gl.bindTexture(gl.TEXTURE_2D, atlasTex);
 }
@@ -303,14 +309,14 @@ function drawHeld(cam, h) {
 // ---------------------------------------------------------------- frame
 let MVP = M.id(); const VIEW = { asp: 1, ty: .7 };
 function resize() {
-  const d = Math.min(window.devicePixelRatio || 1, 2), w = Math.floor(innerWidth * d), h = Math.floor(innerHeight * d);
+  const d = Math.min(window.devicePixelRatio || 1, S_TOUCH() ? 1.5 : 2), w = Math.floor(innerWidth * d), h = Math.floor(innerHeight * d);
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
   gl.viewport(0, 0, w, h);
 }
 function draw(cam, hand, time) {
   resize();
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-  const asp = cv.width / cv.height, fov = asp < 1 ? 1.4 : 1.2, ty = Math.tan(fov / 2); VIEW.asp = asp; VIEW.ty = ty; texFrame++;
+  const asp = cv.width / cv.height, fov = asp < 1 ? 1.4 : 1.2, ty = Math.tan(fov / 2); VIEW.asp = asp; VIEW.ty = ty; texFrame++; texBudget = 1;
   const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch), s = Math.sin(cam.yaw), c = Math.cos(cam.yaw);
   gl.disable(gl.DEPTH_TEST); gl.useProgram(sprog); gl.bindVertexArray(null);
   gl.uniform3f(SU.u_f, -s * cp, sp, -c * cp); gl.uniform3f(SU.u_r, c, 0, -s); gl.uniform3f(SU.u_u, s * sp, cp, c * sp);
