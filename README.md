@@ -17,3 +17,6 @@ WASD walk, mouse look, Space jump, Shift sprint, E/click interact, 1-6 teleport,
 
 Add assets/resume.pdf and assets/certs/{python,ibm,java,git}.{jpg,pdf} for the links and certificate previews.
 Deploy: GitHub Pages from main / root.
+
+## Adding projects and certificates
+Edit `js/data.js`. Every entry in `projects` and `certs` gets its own pedestal in the **Project hall** (west of the road) or **Certificate hall** (east of the road). The halls grow automatically (about 20 items each fit in the world). Walk up, press `E` to pick an item up and hold it, `E` again to inspect it, `Q` to put it away. Optional `block` picks the block shown on the pedestal.

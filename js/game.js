@@ -31,25 +31,27 @@ const chips = a => `<div class="chips">${a.map(t => `<span>${esc(t)}</span>`).jo
 const projCard = id => { const p = DATA.projects[id]; return `<div class="card"><small>${esc(p.tag)}</small><h3>${esc(p.name)}</h3><p>${esc(p.desc)}</p><div class="row">${A(p.url, 'View on GitHub ↗')}<button class="btn ghost" data-panel="${id}">Details</button></div></div>`; };
 const PANELS = {
   welcome: () => ({ icon: '🧭', title: "Welcome to Gaushik's World", html: `<p class="lead">Hi, I'm <b>${esc(DATA.me.short)}</b> — ${esc(DATA.me.role.toLowerCase())}.</p><p>${esc(DATA.me.tagline)}</p>${statGrid()}<p>Follow the gravel road north. Each building is a section of my portfolio: <b>About</b>, <b>Skills</b>, <b>Projects</b>, <b>Certificates</b> and <b>Contact</b>. Talk to villagers and read signs with <kbd>E</kbd>.</p><div class="row">${A(DATA.me.resume, '📄 Resume')}${A(DATA.me.site, '🌐 Classic portfolio')}</div>` }),
-  help: () => ({ icon: '🎮', title: 'How to play', html: `<ul class="keys"><li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk</li><li><kbd>Mouse</kbd> look around</li><li><kbd>Space</kbd> jump · <kbd>Shift</kbd> sprint</li><li><kbd>E</kbd> or click: talk / read / inspect</li><li><kbd>1</kbd>–<kbd>6</kbd> teleport to a section · <kbd>7</kbd> resume · <kbd>8</kbd> GitHub · <kbd>9</kbd> LinkedIn</li><li><kbd>F</kbd> fly mode (Space up, Shift down) · <kbd>M</kbd> mute</li><li><kbd>Esc</kbd> pause / close windows</li></ul><p>On a phone: left thumb to move, drag the right side to look, tap the ✋ button to interact.</p>` }),
+  help: () => ({ icon: '🎮', title: 'How to play', html: `<ul class="keys"><li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk</li><li><kbd>Mouse</kbd> look around</li><li><kbd>Space</kbd> jump · <kbd>Shift</kbd> sprint</li><li><kbd>E</kbd> or click: talk / read / inspect</li><li><kbd>1</kbd>–<kbd>6</kbd> teleport to a section · <kbd>7</kbd> resume · <kbd>8</kbd> GitHub · <kbd>9</kbd> LinkedIn</li><li><kbd>F</kbd> fly mode (Space up, Shift down) · <kbd>M</kbd> mute</li><li><kbd>E</kbd> on a pedestal: pick the item up and hold it · <kbd>Q</kbd> put it away</li><li><kbd>Esc</kbd> pause / close windows</li></ul><p>On a phone: left thumb to move, drag the right side to look, tap the ✋ button to interact.</p>` }),
   about: () => ({ icon: '🏠', title: 'About me', html: `<p class="lead">${esc(DATA.me.name)}</p><p>${esc(DATA.about)}</p>${statGrid()}<h3>EDUCATION</h3><p>${esc(DATA.me.edu)}</p><p class="muted">📍 ${esc(DATA.me.loc)} · 🏅 ${esc(DATA.me.badge)}</p><h3>FOCUS</h3>${chips(DATA.focus)}` }),
   skills: () => ({ icon: '📚', title: 'Skills library', html: `<h3>LANGUAGES</h3>${chips(DATA.languages)}<h3>TOOLS</h3>${chips(DATA.tools)}<h3>FOCUS AREAS</h3>${chips(DATA.focus)}` }),
-  projects: () => ({ icon: '🚀', title: 'Project plaza', html: `<p>Walk around the plaza to inspect each build: the bus, the rocket, the glass tower and the little portfolio house.</p><div class="cards">${Object.keys(DATA.projects).map(projCard).join('')}</div>` }),
-  certs: () => ({ icon: '🏆', title: 'Certificate gallery', html: `<div class="cards">${DATA.certs.map((c, i) => `<div class="card"><small>${esc(c.org)}</small><h3>${esc(c.title)}</h3><div class="row"><button class="btn" data-panel="cert${i}">View</button>${A(c.pdf, 'PDF ↗', 'ghost')}</div></div>`).join('')}</div><p class="muted" style="margin-top:12px">${esc(DATA.stats[3][0])} certifications in total. These are a few highlights.</p>` }),
+  projects: () => ({ icon: '🚀', title: 'Project hall', html: `<p>Walk into the hall, pick any exhibit up from its pedestal and flip through the details.</p><div class="cards">${Object.keys(DATA.projects).map(projCard).join('')}</div>` }),
+  certs: () => ({ icon: '🏆', title: 'Certificate hall', html: `<div class="cards">${DATA.certs.map((c, i) => `<div class="card"><small>${esc(c.org)}</small><h3>${esc(c.title)}</h3><div class="row"><button class="btn" data-panel="cert${i}">View</button>${A(c.pdf, 'PDF ↗', 'ghost')}</div></div>`).join('')}</div><p class="muted" style="margin-top:12px">${esc(DATA.stats[3][0])} certifications in total. These are a few highlights.</p>` }),
   contact: () => ({ icon: '🌀', title: 'Contact portal', html: `<p class="lead">Let's build something together.</p><p>${esc(DATA.me.loc)}</p><div class="links">${A('mailto:' + DATA.me.email, '✉️ ' + esc(DATA.me.email))}${A(DATA.me.github, '🐙 GitHub')}${A(DATA.me.linkedin, '💼 LinkedIn')}${A(DATA.me.resume, '📄 Resume')}${A(DATA.me.site, '🌐 Classic portfolio')}</div>` })
 };
-Object.keys(DATA.projects).forEach(id => {
-  PANELS[id] = () => { const p = DATA.projects[id]; return { icon: '🧱', title: p.name, html: `<p class="muted">${esc(p.tag)}</p><p>${esc(p.desc)}</p><div class="row">${A(p.url, 'View on GitHub ↗')}<button class="btn ghost" data-panel="projects">All projects</button></div>` }; };
+const PIDS = Object.keys(DATA.projects), CIDS = DATA.certs.map((c, i) => 'cert' + i), nxt = (arr, i, d) => arr[(i + d + arr.length) % arr.length];
+const navRow = (a, b, all) => `<div class="row"><button class="btn ghost" data-panel="${a}">◀ Prev</button><button class="btn ghost" data-panel="${b}">Next ▶</button><button class="btn ghost" data-panel="${all}">☰ All</button></div>`;
+PIDS.forEach((id, i) => {
+  PANELS[id] = () => { const p = DATA.projects[id]; return { icon: '🧱', title: p.name, html: `<p class="muted">${esc(p.tag)} · ${i + 1} / ${PIDS.length}</p><p>${esc(p.desc)}</p>${p.stack ? chips(p.stack) : ''}<div class="row">${A(p.url, 'View on GitHub ↗')}</div>${navRow(nxt(PIDS, i, -1), nxt(PIDS, i, 1), 'projects')}` }; };
 });
 DATA.certs.forEach((c, i) => {
-  PANELS['cert' + i] = () => ({ icon: '🏅', title: c.title, html: `<p class="muted">${esc(c.org)}</p><img class="cert" src="${esc(c.img)}" alt="${esc(c.title)} certificate" onerror="this.style.display='none'"><div class="row">${A(c.pdf, 'Open PDF ↗')}<button class="btn ghost" data-panel="certs">All certificates</button></div>` });
+  PANELS['cert' + i] = () => ({ icon: '🏅', title: c.title, html: `<p class="muted">${esc(c.org)} · ${i + 1} / ${CIDS.length}</p><img class="cert" src="${esc(c.img)}" alt="${esc(c.title)} certificate" onerror="this.style.display='none'"><div class="row">${A(c.pdf, 'Open PDF ↗')}</div>${navRow(nxt(CIDS, i, -1), nxt(CIDS, i, 1), 'certs')}` });
 });
 const SECOF = { about: 'about', skills: 'skills', projects: 'projects', certs: 'certs', contact: 'contact' };
 Object.keys(DATA.projects).forEach(id => SECOF[id] = 'projects');
 DATA.certs.forEach((c, i) => SECOF['cert' + i] = 'certs');
 
-const QUEST = [['about', 'About house', '🏠', [52, 93]], ['skills', 'Skills library', '📚', [76, 79]], ['projects', 'Project plaza', '🚀', [64, 58]],
-  ['certs', 'Certificate gallery', '🏆', [64, 38]], ['contact', 'Contact portal', '🌀', [64, 21]]];
+const QUEST = [['about', 'About house', '🏠', [52, 93]], ['skills', 'Skills library', '📚', [76, 79]], ['projects', 'Project hall', '🚀', [50, 62]],
+  ['certs', 'Certificate hall', '🏆', [78, 45]], ['contact', 'Contact portal', '🌀', [64, 21]]];
 const HOT = [['1', '🧭', 'Start', 'spawn'], ['2', '🏠', 'About', 'about'], ['3', '📚', 'Skills', 'skills'], ['4', '🚀', 'Projects', 'projects'],
   ['5', '🏆', 'Certificates', 'certs'], ['6', '🌀', 'Contact', 'contact'], ['7', '📄', 'Resume', 'link:resume'], ['8', '🐙', 'GitHub', 'link:github'], ['9', '💼', 'LinkedIn', 'link:linkedin']];
 
@@ -87,7 +89,7 @@ function show(id) {
   $('pIcon').textContent = d.icon; $('pTitle').textContent = d.title; $('pBody').innerHTML = d.html;
   $('panel').hidden = false; $('pBody').scrollTop = 0; S.panel = id; S.keys = {}; S.joy = [0, 0];
   if (document.pointerLockElement) document.exitPointerLock();
-  mark(SECOF[id]);
+  mark(SECOF[id]); if (HELD[id]) S.held = HELD[id];
 }
 function closePanel() { $('panel').hidden = true; S.panel = null; relock(); }
 function openMenu() { S.menu = true; $('menu').hidden = false; S.keys = {}; if (document.pointerLockElement) document.exitPointerLock(); }
@@ -100,7 +102,10 @@ function teleport(name) {
 function act(go) {
   if (go.startsWith('link:')) { window.open(DATA.me[go.slice(5)], '_blank', 'noopener'); sfx.click(); } else teleport(go);
 }
-function interact() { if (S.target) { sfx.open(); show(S.target.panel); } }
+function interact() {
+  if (S.target) { sfx.open(); if (S.target.held) toast('✋', 'In your hand', S.target.held.name); show(S.target.panel); }
+  else if (S.held) { sfx.open(); show(S.held.panel); }
+}
 
 function hit(x, y, z) {
   const x0 = Math.floor(x - RAD), x1 = Math.floor(x + RAD), y0 = Math.floor(y), y1 = Math.floor(y + HGT - .001), z0 = Math.floor(z - RAD), z1 = Math.floor(z + RAD);
@@ -162,6 +167,8 @@ function update(dt) {
     } else P.y = ny;
   }
   if (get(Math.floor(P.x), Math.floor(P.y + .6), Math.floor(P.z)) === 31 && S.portalCool <= 0) { S.portalCool = 4; sfx.open(); show('contact'); return; }
+  let zn = null; for (const q of ZONES) if (P.y < 15 && P.x >= q.x0 && P.x < q.x1 + 1 && P.z >= q.z0 && P.z < q.z1 + 1) { zn = q; break; }
+  if (zn) mark(zn.sec); setZone(zn ? zn.name : '');
   S.target = ray();
 }
 
@@ -182,8 +189,9 @@ function updateOverlay(dt) {
   } else { ar.textContent = '★'; ar.style.transform = 'none'; $('dist').textContent = ''; }
   TAGS.forEach((t, i) => {
     const el = tagEls[i], p = project(t.x, t.y, t.z), d = Math.hypot(t.x - P.x, t.z - P.z);
-    if (!p || d > 42 || busy) { el.style.display = 'none'; return; }
-    el.style.display = 'block'; el.style.opacity = Math.min(1, (42 - d) / 14);
+    const rg = t.r || 42;
+    if (!p || d > rg || busy) { el.style.display = 'none'; return; }
+    el.style.display = 'block'; el.style.opacity = Math.min(1, (rg - d) / 8);
     el.style.transform = 'translate(' + p[0].toFixed(0) + 'px,' + p[1].toFixed(0) + 'px) translate(-50%,-50%)';
   });
 }
@@ -199,7 +207,7 @@ function frame(now) {
     const a = S.time * .06, cx = 64 + Math.cos(a) * 52, cz = 64 + Math.sin(a) * 52, dx = 64 - cx, dz = 62 - cz;
     CAM.x = cx; CAM.y = 26; CAM.z = cz; CAM.yaw = Math.atan2(-dx, -dz); CAM.pitch = Math.atan2(-14, Math.hypot(dx, dz));
   }
-  draw(CAM); updateOverlay(dt);
+  draw(CAM, S.started ? { held: S.held, t: S.time } : null); updateOverlay(dt); if (S.started) { drawMini(); heldTag(); }
 }
 
 addEventListener('keydown', e => {
@@ -210,6 +218,7 @@ addEventListener('keydown', e => {
   S.keys[e.code] = true;
   if (e.repeat) return;
   if (e.code === 'KeyE') interact();
+  else if (e.code === 'KeyQ') { if (S.held) { S.held = null; toast('📦', 'Put away', 'Back on the pedestal'); } }
   else if (e.code === 'KeyF') { S.fly = !S.fly; S.vy = 0; toast(S.fly ? '🕊️' : '🚶', S.fly ? 'Fly mode on' : 'Fly mode off', S.fly ? 'Space up, Shift down' : 'Back on the ground'); }
   else if (e.code === 'KeyM') { S.muted = !S.muted; $('menuMute').textContent = 'Sound: ' + (S.muted ? 'off' : 'on'); }
   else { const m = /^Digit([1-9])$/.exec(e.code); if (m) act(HOT[m[1] - 1][3]); }
@@ -281,6 +290,37 @@ $('playBtn').onclick = () => {
   updateHud(); show('welcome');
 };
 
+// ---------------------------------------------------------------- minimap, held-item label, location banner
+let miniBg, miniCtx, heldEl, locEl, locT = 0;
+function initExtras() {
+  const c = document.createElement('canvas'); c.id = 'mini'; c.width = c.height = 128; $('hud').appendChild(c); miniCtx = c.getContext('2d');
+  miniBg = document.createElement('canvas'); miniBg.width = miniBg.height = 128;
+  const g = miniBg.getContext('2d'), im = g.createImageData(128, 128);
+  const COL = { 1: [98, 160, 56], 2: [134, 96, 67], 3: [127, 127, 127], 4: [120, 120, 120], 5: [160, 122, 72], 6: [100, 80, 50], 7: [40, 100, 30], 8: [218, 206, 160], 9: [160, 200, 220], 10: [150, 76, 60], 12: [245, 196, 100], 19: [40, 20, 70], 28: [238, 232, 225], 29: [128, 128, 128], 31: [130, 60, 220], 32: [150, 145, 140], 33: [112, 82, 48], 36: [220, 220, 220], 37: [52, 52, 58], 38: [52, 52, 58], 39: [40, 100, 205] };
+  for (let z = 0; z < 128; z++) for (let x = 0; x < 128; x++) {
+    let b = 0; for (let y = H - 1; y >= 0; y--) { const v = get(x, y, z); if (v && v !== 41) { b = v; break; } }
+    const k = COL[b] || [150, 150, 150], o = (z * 128 + x) * 4; im.data[o] = k[0]; im.data[o + 1] = k[1]; im.data[o + 2] = k[2]; im.data[o + 3] = 255;
+  }
+  g.putImageData(im, 0, 0);
+  heldEl = document.createElement('div'); heldEl.id = 'heldTag'; heldEl.onclick = () => { S.held = null; };
+  locEl = document.createElement('div'); locEl.id = 'loc';
+  $('hud').appendChild(heldEl); $('hud').appendChild(locEl);
+}
+function drawMini() {
+  const g = miniCtx; g.drawImage(miniBg, 0, 0);
+  if (S.next) { g.strokeStyle = '#ffe94a'; g.lineWidth = 2; g.beginPath(); g.arc(S.next[3][0], S.next[3][1], 5, 0, 6.3); g.stroke(); }
+  g.save(); g.translate(P.x, P.z); g.rotate(-yaw); g.fillStyle = '#fff'; g.strokeStyle = '#000'; g.lineWidth = 1.5;
+  g.beginPath(); g.moveTo(0, -6); g.lineTo(4.5, 4.5); g.lineTo(-4.5, 4.5); g.closePath(); g.fill(); g.stroke(); g.restore();
+}
+function heldTag() {
+  if (S.held && !S.panel && !S.menu) { heldEl.style.display = 'block'; heldEl.textContent = '✋ ' + S.held.name + (S.touch ? ' · tap to put away' : ' · E inspect · Q put away'); }
+  else heldEl.style.display = 'none';
+}
+function setZone(n) {
+  if (n === S.zone) return; S.zone = n;
+  if (n) { locEl.textContent = n; locEl.classList.add('on'); clearTimeout(locT); locT = setTimeout(() => locEl.classList.remove('on'), 2400); }
+}
+
 async function boot() {
   const msg = t => { $('loadMsg').textContent = t; }, bar = p => { $('loadBar').firstElementChild.style.width = p + '%'; };
   if (!GL_OK) { msg('WebGL2 is not available in this browser. Try the classic portfolio instead.'); return; }
@@ -288,6 +328,7 @@ async function boot() {
     msg('Digging the world…'); await new Promise(r => setTimeout(r, 30));
     buildWorld(); bar(25); msg('Compiling shaders…'); initGL(); bar(35); msg('Placing blocks…');
     await buildMeshes(p => bar(35 + p * 65));
+    initExtras();
     TAGS.forEach(t => {
       const el = document.createElement('div'); el.textContent = t.text;
       el.style.cssText = 'position:absolute;left:0;top:0;display:none;padding:4px 7px;background:rgba(0,0,0,.5);border:2px solid #000;font:400 9px "Press Start 2P",monospace;color:#fff;text-shadow:1px 1px 0 #000;white-space:nowrap;pointer-events:none';

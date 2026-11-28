@@ -107,3 +107,10 @@ kbd{display:inline-block;min-width:1.7em;padding:.1em .45em;margin:0 .1em;border
   .hint{display:none}
 }
 @media(prefers-reduced-motion:reduce){.splash{animation:none}.win{animation:none}#toast{transition:none}}
+
+/* ---------- minimap, held item, location banner ---------- */
+#mini{position:absolute;right:12px;top:54px;width:128px;height:128px;border:3px solid #000;background:#223;image-rendering:pixelated;box-shadow:0 0 0 2px rgba(255,255,255,.25)}
+.touch #mini{top:112px;width:96px;height:96px}
+#heldTag{position:absolute;left:50%;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 74px);transform:translateX(-50%);padding:7px 12px;background:rgba(0,0,0,.6);border:2px solid #000;font:400 9px var(--px);color:#fff;white-space:nowrap;display:none;pointer-events:auto;cursor:pointer}
+#loc{position:absolute;left:50%;top:22%;transform:translateX(-50%);font:400 clamp(12px,2.6vw,22px) var(--px);color:#fff;text-shadow:3px 3px 0 #222;opacity:0;transition:opacity .5s;white-space:nowrap;pointer-events:none}
+#loc.on{opacity:1}

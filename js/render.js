@@ -143,7 +143,7 @@ function resize() {
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
   gl.viewport(0, 0, w, h);
 }
-function draw(cam) {
+function draw(cam, hand) {
   resize();
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.useProgram(prog);
@@ -161,6 +161,23 @@ function draw(cam) {
     gl.bindVertexArray(c.vao); gl.drawArrays(gl.TRIANGLES, 0, c.n);
   }
   drawNPCs(cam);
+  if (hand) drawHeld(cam, hand);
+}
+// first-person arm and the item in your hand, drawn on top of the world
+function drawHeld(cam, h) {
+  const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch), s = Math.sin(cam.yaw), c = Math.cos(cam.yaw), t = h.t;
+  const f = [-s * cp, sp, -c * cp], r = [c, 0, -s], u = [s * sp, cp, c * sp], bob = Math.sin(t * 2) * .012;
+  const at = (a, b, d) => [cam.x + f[0] * a + r[0] * b + u[0] * d, cam.y + f[1] * a + r[1] * b + u[1] * d, cam.z + f[2] * a + r[2] * b + u[2] * d];
+  const o = [], arm = at(.55, .42, -.5 + bob);
+  box(o, arm[0], arm[1], arm[2], .16, .16, .75, cam.yaw + .35, [T.skin, T.skin, T.skin, T.skin, T.skin, T.skin]);
+  if (h.held) {
+    const p = at(.62, .2, -.2 + bob * 2), ang = cam.yaw + Math.sin(t * 1.3) * .35, k = h.held.tile, tl = [k, k, k, k, k, k];
+    if (h.held.flat) box(o, p[0], p[1], p[2], .34, .44, .03, ang, tl); else box(o, p[0], p[1], p[2], .26, .26, .26, ang, tl);
+  }
+  gl.clear(gl.DEPTH_BUFFER_BIT);
+  gl.bindVertexArray(dynVAO); gl.bindBuffer(gl.ARRAY_BUFFER, dynBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(o), gl.DYNAMIC_DRAW);
+  gl.drawArrays(gl.TRIANGLES, 0, o.length / 6);
 }
 function project(x, y, z) {
   const m = MVP, w = m[3] * x + m[7] * y + m[11] * z + m[15];

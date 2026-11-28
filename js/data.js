@@ -20,28 +20,41 @@ const DATA = {
   languages: ['Python', 'Java', 'C', 'JavaScript', 'HTML', 'CSS'],
   tools: ['Linux', 'MATLAB', 'GitHub', 'VS Code', 'AWS', 'Jenkins'],
   focus: ['AI', 'Agents', 'Web development', 'Software'],
+  // Add as many projects as you like: a pedestal is built in the Project Hall for each one.
+  // block = the block shown on the pedestal and held in your hand (any texture name from world.js, optional).
   projects: {
     urbanpulse: {
-      name: 'UrbanPulse', tag: 'AI · Computer vision', url: 'https://github.com/Gaushik2008',
+      name: 'UrbanPulse', tag: 'AI · Computer vision', url: 'https://github.com/Gaushik2008', block: 'w_yellow', stack: ['Python', 'Computer vision'],
       desc: 'A road intelligence system that turns routine bus journeys into road-condition data. A bus-mounted camera and computer vision detect and classify potholes and other anomalies, so repairs can be prioritised automatically.'
     },
     nitrogravity: {
-      name: 'NitroGravity', tag: '3D · Simulation', url: 'https://github.com/Gaushik2008/nitrogravity',
+      name: 'NitroGravity', tag: '3D · Simulation', url: 'https://github.com/Gaushik2008/nitrogravity', block: 'w_red', stack: ['3D', 'Simulation', 'NASA Space Apps'],
       desc: 'A 3D space mission design game. You assemble a rocket, launch it, then read a debrief that names the exact cause of success or failure. Built for NASA Space Apps.'
     },
     jarvis: {
-      name: 'Jarvis', tag: 'Multi-agent · Web app', url: 'https://github.com/Gaushik2008',
+      name: 'Jarvis', tag: 'Multi-agent · Web app', url: 'https://github.com/Gaushik2008', block: 'ore_diamond', stack: ['Agents', 'Web app'],
       desc: 'A multi-agent assistant where Jarvis, the orchestrator, routes each request to MILO for planning your day or LUNA for tracking your money. Everything lives in one glass-style dashboard.'
     },
+    papertrade: {
+      name: 'PaperTrade', tag: 'Fintech · AI agents', url: 'https://github.com/Gaushik2008/PaperTrade', block: 'w_green', stack: ['Web app', 'Agents', 'Market API'],
+      desc: 'A paper-trading web app that gives you 10 lakh rupees of virtual capital to trade Indian stocks with live market data, and lets AI agents learn to trade on the same platform.'
+    },
+    claimback: {
+      name: 'ClaimBack', tag: 'LLM · Health insurance', url: 'https://github.com/Gaushik2008/ClaimBack', block: 'w_purple', stack: ['LLM', 'NVIDIA Nemotron'],
+      desc: 'An assistant that helps people appeal rejected health-insurance claims. Built for Homingo Hack Days (LLM apps track) on an NVIDIA Nemotron backend.'
+    },
     portfolio: {
-      name: 'This portfolio', tag: 'Design · Front end', url: 'https://github.com/Gaushik2008/Portfolio-Website',
+      name: 'This portfolio', tag: 'Design · Front end', url: 'https://github.com/Gaushik2008/Portfolio-Website', block: 'glowstone', stack: ['HTML', 'CSS', 'JavaScript'],
       desc: 'A competition-entry portfolio in plain HTML, CSS and JavaScript. It has a line-vortex hero, glass cards and scroll animations, all in a single static page with no build step.'
     }
   },
+  // Add as many certificates as you like: a pedestal is built in the Certificate Hall for each one (optional block: 'ore_gold' etc.).
   certs: [
     { org: 'Infosys Springboard', title: 'Python Programming', img: 'assets/certs/python.jpg', pdf: 'assets/certs/python.pdf' },
     { org: 'IBM', title: 'Getting Started with Artificial Intelligence', img: 'assets/certs/ibm.jpg', pdf: 'assets/certs/ibm.pdf' },
     { org: 'HackerRank', title: 'Java (Basic)', img: 'assets/certs/java.jpg', pdf: 'assets/certs/java.pdf' },
-    { org: 'Unstop', title: 'GitHub Workflow Mastery', img: 'assets/certs/git.jpg', pdf: 'assets/certs/git.pdf' }
+    { org: 'Unstop', title: 'GitHub Workflow Mastery', img: 'assets/certs/git.jpg', pdf: 'assets/certs/git.pdf' },
+    { org: 'MathWorks', title: 'Fundamentals of Deep Learning', img: 'assets/certs/dl.jpg', pdf: 'assets/certs/dl.pdf' },
+    { org: 'MathWorks', title: 'Foundations of Machine Learning', img: 'assets/certs/ml.jpg', pdf: 'assets/certs/ml.pdf' }
   ]
 };
