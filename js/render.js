@@ -296,23 +296,7 @@ function drawHeld(cam, h) {
   const sl = at(.42 + .2 * k, .44 - .1 * k, -.52 + bob + .1 * k), hd = at(.66 + .2 * k, .38 - .1 * k, -.46 + bob + .14 * k);
   box(o, sl[0], sl[1], sl[2], .17, .17, .55, ang, [rb, rb, rb, rb, rb, rb]);
   box(o, hd[0], hd[1], hd[2], .15, .15, .2, ang, [sk, sk, sk, sk, sk, sk]);
-  const hl = h.held;
-  if (hl && hl.pic == null) {
-    const p = at(.66, .2, -.2 + bob * 2), a2 = cam.yaw + Math.sin(t * 1.3) * .35, q = [hl.tile, hl.tile, hl.tile, hl.tile, hl.tile, hl.tile];
-    box(o, p[0], p[1], p[2], .26, .26, .26, a2, q);
-  }
   flush(o);
-  const showPic = (i, cc, hw, hh) => {
-    const P = (a, b, d) => [cc[0] + r[0] * a * hw + u[0] * b * hh + f[0] * (d || 0), cc[1] + r[1] * a * hw + u[1] * b * hh + f[1] * (d || 0), cc[2] + r[2] * a * hw + u[2] * b * hh + f[2] * (d || 0)];
-    const e = 1.03;
-    texQuad(goldTex, [P(-e, -e * 1.03, .004), P(e, -e * 1.03, .004), P(e, e * 1.03, .004), P(-e, e * 1.03, .004)], 1.0);
-    texQuad(getTex(i), [P(-1, -1), P(1, -1), P(1, 1), P(-1, 1)], 1.15);
-  };
-  // the card fills most of the screen when pinned: size it from the real field of view so it is always shown at full sharpness
-  const fit = (d, fill) => { const hh = d * VIEW.ty, hw = hh * VIEW.asp, w = Math.min(hw * fill, hh * fill * 1.415); return [w, w / 1.415]; };
-  if (hl && hl.pic != null && h.inspect) { const [w, hh] = fit(.62, .86); showPic(hl.pic, at(.62, 0, 0), w, hh); }
-  else if (h.hover != null) { const [w, hh] = fit(.62, .6); showPic(h.hover, at(.62, 0, 0), w, hh); }
-  else if (hl && hl.pic != null) showPic(hl.pic, at(.55, .24, -.18 + bob), .16, .113);
   gl.bindTexture(gl.TEXTURE_2D, atlasTex);
 }
 
