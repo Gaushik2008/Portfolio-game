@@ -197,9 +197,9 @@ const INTER = new Map(), NPCS = [], TAGS = [], HELD = {}, ZONES = [], PICS = [],
 const BID = { brick: 10, bookshelf: 11, glowstone: 12, ore_gold: 13, ore_iron: 14, ore_diamond: 15, ore_redstone: 16, ore_coal: 17, ore_lapis: 18, obsidian: 19, w_white: 20, w_red: 21, w_blue: 22, w_green: 23, w_yellow: 24, w_orange: 25, w_purple: 26, w_black: 27, quartz: 28, ironblock: 36 };
 // six walk-in halls: west halls open east onto the road, east halls open west
 const CONTACT_ITEMS = [
-  { label: 'Email', icon: 'email', text: DATA.me.email, url: 'mailto:' + DATA.me.email },
-  { label: 'GitHub', icon: 'github', logo: 'assets/logos/github-original.svg', text: DATA.me.github.replace(/^https?:\/\//, '').replace(/\/$/, ''), url: DATA.me.github },
-  { label: 'LinkedIn', icon: 'linkedin', logo: 'assets/logos/linkedin-plain.svg', text: DATA.me.linkedin.replace(/^https?:\/\//, '').replace(/\/$/, ''), url: DATA.me.linkedin },
+  { label: 'Email', icon: 'email', text: DATA.me.email, url: 'https://mail.google.com/mail/?view=cm&fs=1&to=' + encodeURIComponent(DATA.me.email) },
+  { label: 'GitHub', icon: 'github', logo: 'assets/logos/github-original.svg', text: DATA.me.github.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''), url: DATA.me.github },
+  { label: 'LinkedIn', icon: 'linkedin', logo: 'assets/logos/linkedin-plain.svg', text: DATA.me.linkedin.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''), url: DATA.me.linkedin },
   { label: 'Resume', icon: 'resume', text: 'Open my resume (PDF)', url: DATA.me.resume }
 ];
 const ABOUT_KINDS = [['profile', 'About me'], ['bio', 'My story'], ['edu', 'Education'], ['stats', 'Highlights']];
@@ -389,7 +389,7 @@ function buildWorld() {
   const items = {
     about: ABOUT_KINDS.map(([kind, label]) => ({ kind, label, srcs: kind === 'profile' ? ['assets/photo.jpg'] : null })),
     skills: SKILL_CATS.map(c => ({ kind: 'skillboard', ref: c, label: c, srcs: DATA.skills.filter(s => s.cat === c).map(s => s.logo) })),
-    projects: pIds.map(id => ({ kind: 'project', ref: id, label: DATA.projects[id].name, url: DATA.projects[id].url })),
+    projects: pIds.map(id => ({ kind: 'project', ref: id, label: DATA.projects[id].name, url: DATA.projects[id].url, direct: true })),
     courses: DATA.certs.map(c => ({ kind: 'cert', cert: c, label: c.title, srcs: [c.img] })),
     hackathons: DATA.hackathons.map(h => ({ kind: 'cert', cert: h, label: h.title, srcs: [h.img] })),
     contact: CONTACT_ITEMS.map(c => ({ kind: 'contact', icon: c.icon, label: c.label, text: c.text, url: c.url, direct: true, srcs: c.logo ? [c.logo] : null }))

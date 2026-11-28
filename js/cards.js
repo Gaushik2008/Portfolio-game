@@ -141,8 +141,9 @@ function exhibitCanvas(ex) {
       g.fillStyle = a; g.fillRect(lx + 70, ly, ls - 140, ls); g.fillStyle = '#fff'; for (let i = 0; i < 6; i++) g.fillRect(lx + 110, ly + 70 + i * 52, ls - 220 - (i % 3) * 30, 18);
     }
     const tx = 660; g.fillStyle = '#1d1d1d'; g.font = '700 110px ' + SERIF; g.fillText(ex.label, tx, 400);
-    g.fillStyle = a; g.font = '700 46px ' + SANS; wrap(g, ex.text, tx, 500, CW - tx - 100, 64, 3);
-    g.fillStyle = '#3b3b3b'; g.font = '600 38px ' + SANS; g.fillText('Press  E  to open', tx, 700);
+    let fs = 46; g.font = '700 ' + fs + 'px ' + SANS; while (g.measureText(ex.text).width > CW - tx - 100 && fs > 24) { fs -= 2; g.font = '700 ' + fs + 'px ' + SANS; }
+    g.fillStyle = a; g.fillText(ex.text, tx, 500);
+    g.fillStyle = '#3b3b3b'; g.font = '600 38px ' + SANS; g.fillText('Press  E  to open in a new tab', tx, 700);
     return k;
   }
   return cardBase(sec).k;

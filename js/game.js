@@ -30,12 +30,12 @@ const statGrid = () => `<div class="stats">${DATA.stats.map(s => `<div><b>${esc(
 const chips = a => `<div class="chips">${a.map(t => `<span>${esc(t)}</span>`).join('')}</div>`;
 const projCard = id => { const p = DATA.projects[id]; return `<div class="card"><small>${esc(p.tag)}</small><h3>${esc(p.name)}</h3><p>${esc(p.desc)}</p><div class="row">${A(p.url, 'View on GitHub ↗')}<button class="btn ghost" data-panel="${id}">Details</button></div></div>`; };
 const PANELS = {
-  welcome: () => ({ icon: '🧭', title: "Welcome to Gaushik's World", html: `<p class="lead">Hi, I'm <b>${esc(DATA.me.short)}</b> — ${esc(DATA.me.role.toLowerCase())}.</p><p>${esc(DATA.me.tagline)}</p>${statGrid()}<p>Follow the road north. Each side of it has a hall you can walk into: <b>About</b>, <b>Skills</b>, <b>Projects</b>, <b>Courses</b>, <b>Hackathons</b> and <b>Contact</b>. Look at a framed card to see it up close, and press <kbd>E</kbd> to hold it.</p><div class="row">${A(DATA.me.resume, '📄 Resume')}${A(DATA.me.site, '🌐 Classic portfolio')}</div>` }),
-  help: () => ({ icon: '🎮', title: 'How to play', html: `<ul class="keys"><li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk</li><li><kbd>Mouse</kbd> look around</li><li><kbd>Space</kbd> jump · <kbd>Shift</kbd> sprint</li><li><kbd>E</kbd> or click: talk to the docent / pick something up</li><li><kbd>1</kbd>–<kbd>7</kbd> teleport to Start and the six halls · <kbd>8</kbd> resume · <kbd>9</kbd> GitHub · <kbd>0</kbd> LinkedIn</li><li><kbd>F</kbd> fly mode (Space up, Shift down) · <kbd>M</kbd> mute</li><li>Look at a framed card and it comes up close · <kbd>E</kbd> or click pins it · <kbd>,</kbd> <kbd>.</kbd> or the mouse wheel browse the hall · <kbd>Q</kbd> puts it away</li><li><kbd>Esc</kbd> pause / close windows</li></ul><p>On a phone: left thumb to move, drag the right side to look, tap the ✋ button to interact.</p>` }),
+  welcome: () => ({ icon: '🧭', title: "Welcome to Gaushik's World", html: `<p class="lead">Hi, I'm <b>${esc(DATA.me.short)}</b> — ${esc(DATA.me.role.toLowerCase())}.</p><p>${esc(DATA.me.tagline)}</p>${statGrid()}<p>Follow the road north. Each side of it has a hall you can walk into: <b>About</b>, <b>Skills</b>, <b>Projects</b>, <b>Courses</b>, <b>Hackathons</b> and <b>Contact</b>. Walk up to the framed cards to read them.</p><div class="row">${A(DATA.me.resume, '📄 Resume')}${A(DATA.me.site, '🌐 Classic portfolio')}</div>` }),
+  help: () => ({ icon: '🎮', title: 'How to play', html: `<ul class="keys"><li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk</li><li><kbd>Mouse</kbd> look around</li><li><kbd>Space</kbd> jump · <kbd>Shift</kbd> sprint</li><li><kbd>E</kbd> or click: talk to the docent / pick something up</li><li><kbd>1</kbd>–<kbd>7</kbd> teleport to Start and the six halls · <kbd>8</kbd> resume · <kbd>9</kbd> GitHub · <kbd>0</kbd> LinkedIn</li><li><kbd>F</kbd> fly mode (Space up, Shift down) · <kbd>M</kbd> mute</li><li>Walk up to the framed cards to read them · <kbd>E</kbd> on a link card (projects, contact) opens its page</li><li><kbd>Esc</kbd> pause / close windows</li></ul><p>On a phone: left thumb to move, drag the right side to look, tap the ✋ button to interact.</p>` }),
   about: () => ({ icon: '🏠', title: 'About me', html: `<div class="two"><img class="portrait" src="assets/photo.jpg" alt="Portrait of ${esc(DATA.me.short)}" onerror="this.parentNode.style.display='block';this.remove()"><div><p class="lead">${esc(DATA.me.name)}</p><p>${esc(DATA.about)}</p></div></div>${statGrid()}<h3>EDUCATION</h3><p>${esc(DATA.me.edu)}</p><p><b>★ ${esc(DATA.me.sem)}</b></p><p class="muted">📍 ${esc(DATA.me.loc)} · 🏅 ${esc(DATA.me.badge)}</p><h3>FOCUS</h3>${chips(DATA.focus)}` }),
   skills: () => ({ icon: '📚', title: 'Skills', html: `<p>Everything I work with, on display in the Skills hall.</p><div class="skills-grid">${DATA.skills.map(s => `<div class="skill-card"><img class="skill-logo" src="${esc(s.logo)}" alt="${esc(s.name)} logo" loading="lazy"><span class="skill-name">${esc(s.name)}</span><span class="skill-cat">${esc(s.cat)}</span></div>`).join('')}</div>` }),
   projects: () => ({ icon: '🚀', title: 'Projects hall', html: `<p>Pick any exhibit up from its pedestal and flip through the details.</p><div class="cards">${Object.keys(DATA.projects).map(projCard).join('')}</div>` }),
-  courses: () => ({ icon: '🎓', title: 'Courses', html: `<p>Each frame in the Courses hall shows a certificate. Look at one to see it up close.</p><div class="cards">${DATA.certs.map(c => `<div class="card"><small>${esc(c.org)}</small><h3>${esc(c.title)}</h3></div>`).join('')}</div>` }),
+  courses: () => ({ icon: '🎓', title: 'Courses', html: `<p>Each frame in the Courses hall shows a certificate. Walk up to one to read it.</p><div class="cards">${DATA.certs.map(c => `<div class="card"><small>${esc(c.org)}</small><h3>${esc(c.title)}</h3></div>`).join('')}</div>` }),
   hackathons: () => ({ icon: '🏆', title: 'Hackathons', html: `<p>Certificates from the hackathons I have taken part in.</p><div class="cards">${DATA.hackathons.map(h => `<div class="card"><small>${esc(h.org)}</small><h3>${esc(h.title)}</h3></div>`).join('')}</div>` }),
   contact: () => ({ icon: '🌀', title: 'Contact', html: `<p class="lead">Let's build something together.</p><p>${esc(DATA.me.loc)}</p><div class="links">${A('mailto:' + DATA.me.email, '✉️ ' + esc(DATA.me.email))}${A(DATA.me.github, '🐙 GitHub')}${A(DATA.me.linkedin, '💼 LinkedIn')}${A(DATA.me.resume, '📄 Resume')}${A(DATA.me.site, '🌐 Classic portfolio')}</div>` })
 };
@@ -84,7 +84,7 @@ function show(id) {
   $('pIcon').textContent = d.icon; $('pTitle').textContent = d.title; $('pBody').innerHTML = d.html;
   $('panel').hidden = false; $('pBody').scrollTop = 0; S.panel = id; S.keys = {}; S.joy = [0, 0];
   if (document.pointerLockElement) document.exitPointerLock();
-  mark(SECOF[id]); if (HELD[id]) S.held = HELD[id];
+  mark(SECOF[id]);
 }
 function closePanel() { $('panel').hidden = true; S.panel = null; relock(); }
 function openMenu() { S.menu = true; $('menu').hidden = false; S.keys = {}; if (document.pointerLockElement) document.exitPointerLock(); }
@@ -97,21 +97,14 @@ function teleport(name) {
 function act(go) {
   if (go.startsWith('link:')) { window.open(DATA.me[go.slice(5)], '_blank', 'noopener'); sfx.click(); } else teleport(go);
 }
-function browseExh(d) {
-  if (!S.held || S.held.pic == null) return;
-  const g = GRP[EXH[S.held.pic].grp], k = g.indexOf(S.held.pic);
-  S.held = HELD['x' + g[(k + d + g.length) % g.length]]; S.inspect = true; sfx.click();
-}
 function interact() {
   const t = S.target; S.sw = 1;
-  if (t && t.held && t.held.pic != null) {   // framed cards: pinned in front of you right away, no window
+  if (t && t.held && t.held.pic != null) {   // framed cards: nothing is picked up; link cards open their page
     const ex = EXH[t.held.pic]; sfx.open(); mark(ex.sec);
-    if (ex.url && (ex.direct || (S.held === t.held && S.inspect))) { window.open(ex.url, ex.url.startsWith('mailto:') ? '_self' : '_blank', 'noopener'); return; }
-    if (S.held === t.held) S.inspect = !S.inspect; else { S.held = t.held; S.inspect = true; }
+    if (ex.url) window.open(ex.url, '_blank', 'noopener');
     return;
   }
-  if (t) { sfx.open(); if (t.held) toast('✋', 'In your hand', t.held.name); show(t.panel); }
-  else if (S.held) { sfx.open(); if (S.held.pic != null) S.inspect = !S.inspect; else show(S.held.panel); }
+  if (t) { sfx.open(); show(t.panel); }
 }
 
 function hit(x, y, z) {
@@ -221,9 +214,8 @@ function frame(now) {
     const a = S.time * .06, cx = 64 + Math.cos(a) * 42, cz = 64 + Math.sin(a) * 42, dx = 64 - cx, dz = 62 - cz;
     CAM.x = cx; CAM.y = 36; CAM.z = cz; CAM.yaw = Math.atan2(-dx, -dz); CAM.pitch = Math.atan2(-22, Math.hypot(dx, dz));
   }
-  const tg = S.target, hov = S.started && !S.panel && !S.menu && tg && tg.held && tg.held.pic != null && tg.t > 4.2 ? tg.held.pic : null;
   FX.beam = S.started && S.next ? [S.next[3][0] + .5, S.next[3][1] + .5] : null;
-  draw(CAM, S.started ? { held: S.held, inspect: S.inspect, hover: hov, sw: S.sw, t: S.time } : null, S.time); updateOverlay(dt); if (S.started) { drawMini(); heldTag(); }
+  draw(CAM, S.started ? { held: null, inspect: false, hover: null, sw: S.sw, t: S.time } : null, S.time); updateOverlay(dt); if (S.started) drawMini();
 }
 
 addEventListener('keydown', e => {
@@ -234,14 +226,10 @@ addEventListener('keydown', e => {
   S.keys[e.code] = true;
   if (e.repeat) return;
   if (e.code === 'KeyE') interact();
-  else if (e.code === 'Comma' || e.code === 'BracketLeft') browseExh(-1);
-  else if (e.code === 'Period' || e.code === 'BracketRight') browseExh(1);
-  else if (e.code === 'KeyQ') { if (S.held) { S.held = null; S.inspect = false; toast('📦', 'Put away', 'Back where it belongs'); } }
   else if (e.code === 'KeyF') { S.fly = !S.fly; S.vy = 0; toast(S.fly ? '🕊️' : '🚶', S.fly ? 'Fly mode on' : 'Fly mode off', S.fly ? 'Space up, Shift down' : 'Back on the ground'); }
   else if (e.code === 'KeyM') { S.muted = !S.muted; $('menuMute').textContent = 'Sound: ' + (S.muted ? 'off' : 'on'); }
   else { const m = /^Digit([0-9])$/.exec(e.code); if (m) act(HOT[(+m[1] + 9) % 10][3]); }
 });
-addEventListener('wheel', e => { if (S.started && !S.panel && !S.menu && S.held && S.held.pic != null) browseExh(e.deltaY > 0 ? 1 : -1); }, { passive: true });
 addEventListener('keyup', e => { S.keys[e.code] = false; });
 addEventListener('blur', () => { S.keys = {}; });
 cv.addEventListener('mousedown', e => {
