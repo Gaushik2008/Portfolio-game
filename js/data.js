@@ -16,7 +16,7 @@ const DATA = {
     site: 'https://gaushikkumarganesan.vercel.app/'
   },
   about: "I'm a Computer Science and Engineering student who enjoys building AI-powered tools, from computer vision systems to agent-based assistants. I work mainly in Python, Java and C, and I like shipping projects that people can actually use.",
-  stats: [['9.23', 'CGPA'], ["SIH '26", 'Internal finalist'], ['7+', 'Projects'], ['20+', 'Certifications']],
+  stats: [['9.23', 'CGPA'], ["SIH '26", 'Internal finalist'], ['10+', 'Projects'], ['20+', 'Certifications']],
   languages: ['Python', 'Java', 'C', 'JavaScript', 'HTML', 'CSS'],
   tools: ['Linux', 'MATLAB', 'GitHub', 'VS Code', 'AWS', 'Jenkins'],
   focus: ['AI', 'Agents', 'Web development', 'Software'],
