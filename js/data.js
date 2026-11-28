@@ -20,24 +20,24 @@ const DATA = {
   languages: ['Python', 'Java', 'C', 'JavaScript', 'HTML', 'CSS'],
   tools: ['Linux', 'MATLAB', 'GitHub', 'VS Code', 'AWS', 'Jenkins'],
   focus: ['AI', 'Agents', 'Web development', 'Software'],
-  // Skills for the Skills Hall: each has a name, category, and logo (emoji or image path)
+  // Skills for the Skills Hall: each has a name, category, and official logo URL
   skills: [
-    { name: 'Python', cat: 'Languages', logo: '🐍' },
-    { name: 'Java', cat: 'Languages', logo: '☕' },
-    { name: 'C', cat: 'Languages', logo: '🔧' },
-    { name: 'JavaScript', cat: 'Languages', logo: '🟨' },
-    { name: 'HTML', cat: 'Languages', logo: '🌐' },
-    { name: 'CSS', cat: 'Languages', logo: '🎨' },
-    { name: 'Linux', cat: 'Tools', logo: '🐧' },
-    { name: 'MATLAB', cat: 'Tools', logo: '📊' },
-    { name: 'GitHub', cat: 'Tools', logo: '🐙' },
-    { name: 'VS Code', cat: 'Tools', logo: '💻' },
-    { name: 'AWS', cat: 'Tools', logo: '☁️' },
-    { name: 'Jenkins', cat: 'Tools', logo: '⚙️' },
-    { name: 'AI', cat: 'Focus', logo: '🤖' },
-    { name: 'Agents', cat: 'Focus', logo: '🤖' },
-    { name: 'Web development', cat: 'Focus', logo: '🕸️' },
-    { name: 'Software', cat: 'Focus', logo: '💾' }
+    { name: 'Python', cat: 'Languages', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/python/python-original.svg' },
+    { name: 'Java', cat: 'Languages', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/java/java-original.svg' },
+    { name: 'C', cat: 'Languages', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/c/c-original.svg' },
+    { name: 'JavaScript', cat: 'Languages', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/javascript/javascript-original.svg' },
+    { name: 'HTML', cat: 'Languages', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/html5/html5-original.svg' },
+    { name: 'CSS', cat: 'Languages', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/css3/css3-original.svg' },
+    { name: 'Linux', cat: 'Tools', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/linux/linux-original.svg' },
+    { name: 'MATLAB', cat: 'Tools', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/matlab/matlab-original.svg' },
+    { name: 'GitHub', cat: 'Tools', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/github/github-original.svg' },
+    { name: 'VS Code', cat: 'Tools', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/vscode/vscode-original.svg' },
+    { name: 'AWS', cat: 'Tools', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/amazonwebservices/amazonwebservices-original-wordmark.svg' },
+    { name: 'Jenkins', cat: 'Tools', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/jenkins/jenkins-original.svg' },
+    { name: 'AI', cat: 'Focus', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/tensorflow/tensorflow-original.svg' },
+    { name: 'Agents', cat: 'Focus', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/langchain/langchain-original.svg' },
+    { name: 'Web development', cat: 'Focus', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/webpack/webpack-original.svg' },
+    { name: 'Software', cat: 'Focus', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/git/git-original.svg' }
   ],
   // Add as many projects as you like: a pedestal is built in the Project Hall for each one.
   // block = the block shown on the pedestal and held in your hand (any texture name from world.js, optional).
