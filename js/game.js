@@ -30,7 +30,7 @@ const statGrid = () => `<div class="stats">${DATA.stats.map(s => `<div><b>${esc(
 const chips = a => `<div class="chips">${a.map(t => `<span>${esc(t)}</span>`).join('')}</div>`;
 const projCard = id => { const p = DATA.projects[id]; return `<div class="card"><small>${esc(p.tag)}</small><h3>${esc(p.name)}</h3><p>${esc(p.desc)}</p><div class="row">${A(p.url, 'View on GitHub ↗')}<button class="btn ghost" data-panel="${id}">Details</button></div></div>`; };
 const PANELS = {
-  welcome: () => ({ icon: '🧭', title: "Welcome to Gaushik's World", html: `<p class="lead">Hi, I'm <b>${esc(DATA.me.short)}</b> — ${esc(DATA.me.role.toLowerCase())}.</p><p>${esc(DATA.me.tagline)}</p>${statGrid()}<p>Follow the winding trails across the island, or just wander: there is a stream, a lookout tower and a campfire to find. Each building is a section of my portfolio: <b>About</b>, <b>Skills</b>, <b>Projects</b>, <b>Certificates</b> and <b>Contact</b>. Talk to villagers and read signs with <kbd>E</kbd>.</p><div class="row">${A(DATA.me.resume, '📄 Resume')}${A(DATA.me.site, '🌐 Classic portfolio')}</div>` }),
+  welcome: () => ({ icon: '🧭', title: "Welcome to Gaushik's World", html: `<p class="lead">Hi, I'm <b>${esc(DATA.me.short)}</b> — ${esc(DATA.me.role.toLowerCase())}.</p><p>${esc(DATA.me.tagline)}</p>${statGrid()}<p>Follow the winding trails across the island, or just wander: there is a stream, a lookout tower and a campfire to find. Each building is a section of my portfolio: <b>About</b>, <b>Skills</b>, <b>Projects</b>, <b>Certificate hall</b> and <b>Contact</b>. Talk to villagers and read signs with <kbd>E</kbd>.</p><div class="row">${A(DATA.me.resume, '📄 Resume')}${A(DATA.me.site, '🌐 Classic portfolio')}</div>` }),
   help: () => ({ icon: '🎮', title: 'How to play', html: `<ul class="keys"><li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk</li><li><kbd>Mouse</kbd> look around</li><li><kbd>Space</kbd> jump · <kbd>Shift</kbd> sprint</li><li><kbd>E</kbd> or click: talk / read / inspect</li><li><kbd>1</kbd>–<kbd>6</kbd> teleport to a section · <kbd>7</kbd> resume · <kbd>8</kbd> GitHub · <kbd>9</kbd> LinkedIn</li><li><kbd>F</kbd> fly mode (Space up, Shift down) · <kbd>M</kbd> mute</li><li>Look at a certificate to see it at once · <kbd>E</kbd> or click pins it · <kbd>,</kbd> <kbd>.</kbd> or the mouse wheel browse · <kbd>Q</kbd> puts it away</li><li><kbd>E</kbd> on a pedestal: hold the project</li><li><kbd>Esc</kbd> pause / close windows</li></ul><p>On a phone: left thumb to move, drag the right side to look, tap the ✋ button to interact.</p>` }),
   about: () => ({ icon: '🏠', title: 'About me', html: `<div class="two"><img class="portrait" src="assets/photo.jpg" alt="Portrait of ${esc(DATA.me.short)}" onerror="this.parentNode.style.display='block';this.remove()"><div><p class="lead">${esc(DATA.me.name)}</p><p>${esc(DATA.about)}</p></div></div>${statGrid()}<h3>EDUCATION</h3><p>${esc(DATA.me.edu)}</p><p class="muted">📍 ${esc(DATA.me.loc)} · 🏅 ${esc(DATA.me.badge)}</p><h3>FOCUS</h3>${chips(DATA.focus)}` }),
   skills: () => ({ icon: '📚', title: 'Skills library', html: `<h3>LANGUAGES</h3>${chips(DATA.languages)}<h3>TOOLS</h3>${chips(DATA.tools)}<h3>FOCUS AREAS</h3>${chips(DATA.focus)}` }),
@@ -49,7 +49,7 @@ SECOF.certs = 'certs'; DATA.certs.forEach((c, i) => SECOF['cert' + i] = 'certs')
 const QUEST = [['about', 'About house', '🏠', [46, 91]], ['skills', 'Skills library', '📚', [80, 75]], ['projects', 'Project hall', '🚀', [40, 60]],
   ['certs', 'Certificate hall', '🏆', [88, 44]], ['contact', 'Contact portal', '🌀', [64, 21]]];
 const HOT = [['1', '🧭', 'Start', 'spawn'], ['2', '🏠', 'About', 'about'], ['3', '📚', 'Skills', 'skills'], ['4', '🚀', 'Projects', 'projects'],
-  ['5', '🏆', 'Certificates', 'certs'], ['6', '🌀', 'Contact', 'contact'], ['7', '📄', 'Resume', 'link:resume'], ['8', '🐙', 'GitHub', 'link:github'], ['9', '💼', 'LinkedIn', 'link:linkedin']];
+  ['5', '🏆', 'Certificate hall', 'certs'], ['6', '🌀', 'Contact', 'contact'], ['7', '📄', 'Resume', 'link:resume'], ['8', '🐙', 'GitHub', 'link:github'], ['9', '💼', 'LinkedIn', 'link:linkedin']];
 
 let toastT = 0;
 function toast(icon, title, text) {
@@ -110,7 +110,7 @@ function interact() {
     if (S.held === t.held) S.inspect = !S.inspect; else { S.held = t.held; S.inspect = true; }
     return;
   }
-  if (t && t.panel === 'certs') { sfx.open(); showCert(0); toast('🏆', 'Certificates', 'Browse with , and . or the mouse wheel'); return; }
+  if (t && t.panel === 'certs') { sfx.open(); showCert(0); toast('🏆', 'Certificate hall', 'Browse with , and . or the mouse wheel'); return; }
   if (t) { sfx.open(); if (t.held) toast('✋', 'In your hand', t.held.name); show(t.panel); }
   else if (S.held) { sfx.open(); if (S.held.pic != null) S.inspect = !S.inspect; else show(S.held.panel); }
 }

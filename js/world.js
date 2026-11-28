@@ -408,7 +408,7 @@ function buildWorld() {
   sign(58, 96, 'about', 'Read the About sign', 'ABOUT');
   sign(68, 83, 'skills', 'Read the Skills sign', 'SKILLS');
   sign(56, 71, 'projects', 'Read the Projects sign', 'PROJECTS');
-  sign(72, 52, 'certs', 'Read the Certificates sign', 'CERTIFICATES');
+  sign(72, 52, 'certs', 'Read the Certificate hall sign', 'CERTIFICATE HALL');
   sign(60, 25, 'contact', 'Read the Contact sign', 'CONTACT');
 
   // About: a cosy cottage with a brick chimney
@@ -452,7 +452,7 @@ function buildWorld() {
   npc(46.5, 91.5, 'about', 'Talk to the villager (About)', 'robe', Math.PI / 2);
   npc(80.5, 75.5, 'skills', 'Talk to the librarian (Skills)', 'robe_p', -Math.PI / 2);
   npc(46.5, 62.5, 'projects', 'Talk to the curator (Projects)', 'robe_g', Math.PI / 2);
-  npc(83.5, 46.5, 'certs', 'Talk to the curator (Certificates)', 'robe', -Math.PI / 2);
+  npc(83.5, 46.5, 'certs', 'Talk to the curator (Certificate hall)', 'robe', -Math.PI / 2);
   npc(60.5, 27.5, 'contact', 'Talk to the portal keeper (Contact)', 'robe_p', Math.PI / 2);
 
   // trees, boulders, meadow flowers and tall grass
