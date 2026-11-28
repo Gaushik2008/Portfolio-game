@@ -376,15 +376,17 @@ function buildWorld() {
   const PB = ['w_yellow', 'w_orange', 'w_blue', 'w_purple', 'w_green', 'w_red', 'ore_diamond', 'glowstone'];
   const pItems = Object.keys(DATA.projects).map((id, i) => ({ panel: id, label: DATA.projects[id].name, bn: DATA.projects[id].block || PB[i % PB.length] }));
   const cItems = DATA.certs.map((c, i) => ({ panel: 'cert' + i, label: c.title, idx: i }));
-  const hp = hallDims('w', 48, 60, pItems.length, true), hc = hallDims('e', 80, 44, cItems.length, false);
-  const rects = [{ x0: 58, x1: 70, z0: 100, z1: 112 }, { x0: 40, x1: 52, z0: 86, z1: 96 }, { x0: 74, x1: 86, z0: 70, z1: 80 }, hp, hc, { x0: 58, x1: 70, z0: 16, z1: 26 },
+  const sItems = DATA.skills.map((s, i) => ({ panel: 'skill' + i, label: s.name, logo: s.logo, cat: s.cat }));
+  const hp = hallDims('w', 48, 60, pItems.length, true), hc = hallDims('e', 80, 44, cItems.length, false), hs = hallDims('w', 48, 30, sItems.length, false);
+  const rects = [{ x0: 58, x1: 70, z0: 100, z1: 112 }, { x0: 40, x1: 52, z0: 86, z1: 96 }, { x0: 74, x1: 86, z0: 70, z1: 80 }, hp, hc, hs, { x0: 58, x1: 70, z0: 16, z1: 26 },
     { x0: 88, x1: 96, z0: 27, z1: 35 }, { x0: 95, x1: 106, z0: 91, z1: 101 }];
   const trunk = spline([[64, 101], [61, 94], [67, 88], [64, 80], [58, 73], [63, 65], [70, 57], [67, 48], [61, 40], [66, 32], [64, 24]], .6);
   const paths = [trunk,
     spline([[61, 94], [57, 92], [54, 91]], .6),                                   // about
-    spline([[64, 80], [69, 77], [72, 75]], .6),                                   // skills
+    spline([[64, 80], [69, 77], [72, 75]], .6),                                   // skills library
     spline([[58, 73], [54, 67], [50, 60]], .6),                                   // projects
     spline([[70, 57], [75, 50], [78, 44]], .6),                                   // certificates
+    spline([[64, 80], [61, 70], [55, 60], [50, 45], [48, 30]], .6),               // skills hall
     spline([[62, 91], [57, 84], [52, 77], [54, 67]], .6),                         // loop: about -> projects
     spline([[66, 32], [76, 35], [84, 32], [90, 31]], .6),                         // lookout
     spline([[70, 104], [77, 103], [84, 103], [91, 100], [99, 96]], .6)];          // stream bridge and campfire
@@ -409,6 +411,7 @@ function buildWorld() {
   sign(68, 83, 'skills', 'Read the Skills sign', 'SKILLS');
   sign(56, 71, 'projects', 'Read the Projects sign', 'PROJECTS');
   sign(72, 52, 'certs', 'Read the Certificate hall sign', 'CERTIFICATE HALL');
+  sign(48, 30, 'skills', 'Read the Skills hall sign', 'SKILLS HALL');
   sign(60, 25, 'contact', 'Read the Contact sign', 'CONTACT');
 
   // About: a cosy cottage with a brick chimney
@@ -428,7 +431,8 @@ function buildWorld() {
 
   hall('w', 60, pItems, true, 'Project hall', 'projects', hp);
   hall('e', 44, cItems, false, 'Certificate hall', 'certs', hc);
-  garden(hp.x0, hp.z0, hp.x1, hp.z1, 3, .2); garden(hc.x0, hc.z0, hc.x1, hc.z1, 3, .22);
+  hall('w', 30, sItems, false, 'Skills hall', 'skills', hs);
+  garden(hp.x0, hp.z0, hp.x1, hp.z1, 3, .2); garden(hc.x0, hc.z0, hc.x1, hc.z1, 3, .22); garden(hs.x0, hs.z0, hs.x1, hs.z1, 3, .22);
 
   // Contact: portal on a stone terrace
   fill(58, 9, 16, 70, 9, 24, 29); fill(59, 9, 17, 69, 9, 23, 4);
@@ -453,6 +457,7 @@ function buildWorld() {
   npc(80.5, 75.5, 'skills', 'Talk to the librarian (Skills)', 'robe_p', -Math.PI / 2);
   npc(46.5, 62.5, 'projects', 'Talk to the curator (Projects)', 'robe_g', Math.PI / 2);
   npc(83.5, 46.5, 'certs', 'Talk to the curator (Certificate hall)', 'robe', -Math.PI / 2);
+  npc(46.5, 32.5, 'skills', 'Talk to the curator (Skills hall)', 'robe_g', Math.PI / 2);
   npc(60.5, 27.5, 'contact', 'Talk to the portal keeper (Contact)', 'robe_p', Math.PI / 2);
 
   // trees, boulders, meadow flowers and tall grass

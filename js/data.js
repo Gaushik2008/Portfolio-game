@@ -20,6 +20,25 @@ const DATA = {
   languages: ['Python', 'Java', 'C', 'JavaScript', 'HTML', 'CSS'],
   tools: ['Linux', 'MATLAB', 'GitHub', 'VS Code', 'AWS', 'Jenkins'],
   focus: ['AI', 'Agents', 'Web development', 'Software'],
+  // Skills for the Skills Hall: each has a name, category, and logo (emoji or image path)
+  skills: [
+    { name: 'Python', cat: 'Languages', logo: '🐍' },
+    { name: 'Java', cat: 'Languages', logo: '☕' },
+    { name: 'C', cat: 'Languages', logo: '🔧' },
+    { name: 'JavaScript', cat: 'Languages', logo: '🟨' },
+    { name: 'HTML', cat: 'Languages', logo: '🌐' },
+    { name: 'CSS', cat: 'Languages', logo: '🎨' },
+    { name: 'Linux', cat: 'Tools', logo: '🐧' },
+    { name: 'MATLAB', cat: 'Tools', logo: '📊' },
+    { name: 'GitHub', cat: 'Tools', logo: '🐙' },
+    { name: 'VS Code', cat: 'Tools', logo: '💻' },
+    { name: 'AWS', cat: 'Tools', logo: '☁️' },
+    { name: 'Jenkins', cat: 'Tools', logo: '⚙️' },
+    { name: 'AI', cat: 'Focus', logo: '🤖' },
+    { name: 'Agents', cat: 'Focus', logo: '🤖' },
+    { name: 'Web development', cat: 'Focus', logo: '🕸️' },
+    { name: 'Software', cat: 'Focus', logo: '💾' }
+  ],
   // Add as many projects as you like: a pedestal is built in the Project Hall for each one.
   // block = the block shown on the pedestal and held in your hand (any texture name from world.js, optional).
   projects: {
