@@ -85,7 +85,7 @@ paint('bookshelf', (x, y) => {
   const e = (x & 1) ? -18 : 0;
   return col.map(v => v + e + (R() - .5) * 10);
 });
-paint('glowstone', (x, y) => { const k = hash2(x >> 1, y >> 1); return k < .3 ? [190, 140, 60] : k > .7 ? [255, 230, 150] : nz([245, 196, 100], 12); });
+paint('glowstone', (x, y) => { const k = hash2(x >> 1, y >> 1); return k < .3 ? [225, 165, 70] : k > .7 ? [255, 248, 190] : nz([255, 218, 110], 10); });
 function ore(name, col, seed) {
   paint(name, (x, y) => {
     for (let i = 0; i < 6; i++) {
@@ -135,25 +135,37 @@ bt(13, 'ore_gold'); bt(14, 'ore_iron'); bt(15, 'ore_diamond'); bt(16, 'ore_redst
 bt(28, 'quartz'); bt(29, 'stonebrick'); bt(30, 'sandstone'); bt(31, 'portal'); OPAQ[31] = 0; FULL[31] = 1;
 bt(32, 'gravel'); bt(33, 'spruce'); bt(34, 'log_top', 'log_top', 'spruce_log'); bt(35, 'hay_top', 'hay_top', 'hay_side');
 bt(36, 'ironblock'); bt(37, 'asphalt'); bt(38, 'lane', 'asphalt', 'asphalt'); bt(39, 'water'); OPAQ[39] = 0;
-bt(40, 'spruce_log'); bt(41, 'cloud'); OPAQ[41] = 0; FULL[41] = 1;
+bt(40, 'spruce_log'); bt(41, 'cloud'); OPAQ[41] = 0;
 
-const INTER = new Map(), NPCS = [], TAGS = [];
-const TP = { spawn: [64.5, 106.5, 0], about: [62.5, 93.5, Math.PI / 2], skills: [66.5, 79.5, -Math.PI / 2], projects: [62.5, 62.5, Math.PI / 2], certs: [66.5, 45.5, -Math.PI / 2], contact: [64.5, 29.5, 0] };
-const HELD = {}, ZONES = [];
+// ---------------------------------------------------------------- island layout
+const INTER = new Map(), NPCS = [], TAGS = [], HELD = {}, ZONES = [], PICS = [];
 const BID = { brick: 10, bookshelf: 11, glowstone: 12, ore_gold: 13, ore_iron: 14, ore_diamond: 15, ore_redstone: 16, ore_coal: 17, ore_lapis: 18, obsidian: 19, w_white: 20, w_red: 21, w_blue: 22, w_green: 23, w_yellow: 24, w_orange: 25, w_purple: 26, w_black: 27, quartz: 28, ironblock: 36 };
+const TP = { spawn: [64.5, 106.5, 0], about: [56.5, 91.5, Math.PI / 2], skills: [71.5, 75.5, -Math.PI / 2], projects: [51.5, 60.5, Math.PI / 2], certs: [77.5, 44.5, -Math.PI / 2], contact: [64.5, 29.5, 0] };
 const reg = (x, y, z, panel, label, held) => INTER.set(x + ',' + y + ',' + z, { panel, label, held });
-function regBox(x0, y0, z0, x1, y1, z1, panel, label) {
-  for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) reg(x, y, z, panel, label);
-}
 const tag = (x, y, z, text, r) => TAGS.push({ x, y, z, text, r });
 function sign(x, z, panel, label, text) {
   set(x, 10, z, 40); set(x, 11, z, 5);
   reg(x, 10, z, panel, label); reg(x, 11, z, panel, label);
   tag(x + .5, 12.6, z + .5, text);
 }
-function npc(x, z, panel, label, robe) {
-  const base = Math.atan2(64.5 - x, .001);
-  NPCS.push({ x, y: 10, z, panel, label, robe, ang: base, base });
+function npc(x, z, panel, label, robe, face) { NPCS.push({ x, y: 10, z, panel, label, robe, ang: face, base: face }); }
+const sm = t => t * t * (3 - 2 * t);
+function spline(pts, step) {
+  const P = [pts[0], ...pts, pts[pts.length - 1]], out = [];
+  for (let i = 1; i < P.length - 2; i++) {
+    const p0 = P[i - 1], p1 = P[i], p2 = P[i + 1], p3 = P[i + 2], n = Math.max(2, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / step));
+    for (let k = 0; k < n; k++) {
+      const t = k / n, t2 = t * t, t3 = t2 * t;
+      out.push([0, 1].map(a => .5 * (2 * p1[a] + (-p0[a] + p2[a]) * t + (2 * p0[a] - 5 * p1[a] + 4 * p2[a] - p3[a]) * t2 + (-p0[a] + 3 * p1[a] - 3 * p2[a] + p3[a]) * t3)));
+    }
+  }
+  out.push(pts[pts.length - 1]); return out;
+}
+function stampPath(sp) {
+  for (const [px, pz] of sp) for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) {
+    const x = Math.round(px) + dx, z = Math.round(pz) + dz;
+    if (Math.hypot(x - px, z - pz) <= 1.8) set(x, 9, z, hash2(x * 3, z * 5) < .12 ? 4 : 32);
+  }
 }
 function house(x0, z0, w, d, hgt, wall, floor, roofB, door) {
   const x1 = x0 + w - 1, z1 = z0 + d - 1;
@@ -170,80 +182,141 @@ function house(x0, z0, w, d, hgt, wall, floor, roofB, door) {
   const dx = door === 'e' ? x1 : x0, dz = z0 + ((d - 1) >> 1);
   fill(dx, 10, dz, dx, 11, dz, 0);
 }
-function tree(x, z) {
-  const h = 4 + (hash2(x, z + 9) * 2 | 0);
-  fill(x, 10, z, x, 9 + h, z, 6);
-  for (let dy = h - 1; dy <= h + 1; dy++) {
-    const r = dy >= h + 1 ? 1 : 2;
-    for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
-      if (Math.abs(dx) === r && Math.abs(dz) === r && hash2(x + dx, z + dz + dy) < .5) continue;
-      if (get(x + dx, 10 + dy, z + dz) === 0) set(x + dx, 10 + dy, z + dz, 7);
-    }
-  }
+// halls grow with the number of items: projects get pedestals, certificates hang in frames on the walls
+function hallDims(side, ax, zc, n, pr) {
+  const rows = Math.ceil(n / 2), Li = Math.max(9, rows * (pr ? 4 : 6) + 3), z0 = zc - 5, z1 = zc + 5;
+  return side === 'w' ? { x0: ax - Li - 1, x1: ax, z0, z1 } : { x0: ax, x1: ax + Li + 1, z0, z1 };
 }
-function lamp(x, z) { fill(x, 10, z, x, 12, z, 40); set(x, 13, z, 12); }
-
-// A walk-in hall with one pedestal per item (two rows along the walls). Grows with the number of items.
-function hall(side, zc, items, kind, name, sec) {
-  const n = items.length, rows = Math.ceil(n / 2), Li = Math.max(9, rows * 4 + 3), z0 = zc - 5, z1 = zc + 5, pr = kind === 'p';
-  const x1 = side === 'w' ? 58 : 70 + Li + 1, x0 = side === 'w' ? 58 - Li - 1 : 70;
+function hall(side, zc, items, pr, name, sec, d) {
+  const { x0, x1, z0, z1 } = d;
   house(x0, z0, x1 - x0 + 1, 11, 5, pr ? 29 : 28, pr ? 33 : 28, pr ? 4 : 29, side === 'w' ? 'e' : 'w');
   fill(x0 + 1, 9, zc, x1 - 1, 9, zc, pr ? 21 : 22);
   for (let x = x0 + 3; x <= x1 - 3; x += 4) set(x, 14, zc, 12);
   ZONES.push({ sec, name, x0, x1, z0, z1 });
-  tag(side === 'w' ? 58.5 : 70.5, 19.5, zc + .5, name.toUpperCase(), 48);
+  tag(side === 'w' ? x1 + .5 : x0 + .5, 19.5, zc + .5, name.toUpperCase(), 48);
   items.forEach((it, i) => {
-    const row = i >> 1, x = side === 'w' ? x1 - 3 - row * 4 : x0 + 3 + row * 4, z = (i & 1) ? z1 - 2 : z0 + 2;
-    const held = { tile: T[it.bn], flat: !pr, name: it.label, panel: it.panel }, lab = (pr ? 'Pick up ' : 'Take ') + it.label;
-    HELD[it.panel] = held;
-    set(x, 10, z, 36); set(x, 11, z, BID[it.bn] || 12);
-    reg(x, 10, z, it.panel, lab, held); reg(x, 11, z, it.panel, lab, held);
-    tag(x + .5, 12.9, z + .5, it.label.length > 24 ? it.label.slice(0, 23) + '…' : it.label, 12);
+    const row = i >> 1, north = !(i & 1);
+    if (pr) {
+      const x = side === 'w' ? x1 - 3 - row * 4 : x0 + 3 + row * 4, z = north ? z0 + 2 : z1 - 2;
+      const held = { tile: T[it.bn], name: it.label, panel: it.panel }, lab = 'Pick up ' + it.label;
+      HELD[it.panel] = held;
+      set(x, 10, z, 36); set(x, 11, z, BID[it.bn] || 12);
+      reg(x, 10, z, it.panel, lab, held); reg(x, 11, z, it.panel, lab, held);
+      tag(x + .5, 12.9, z + .5, it.label.length > 24 ? it.label.slice(0, 23) + '…' : it.label, 12);
+    } else {
+      const cx = side === 'w' ? x1 - 5 - row * 6 : x0 + 5 + row * 6, wz = north ? z0 : z1, zr = north ? z0 + 1 : z1 - 1;
+      const held = { pic: it.idx, name: it.label, panel: it.panel }, lab = 'Inspect ' + it.label;
+      for (let x = cx - 2; x <= cx + 2; x++) for (let y = 10; y <= 13; y++) {
+        const hole = x >= cx - 1 && x <= cx + 1 && y >= 11 && y <= 12;
+        if (!hole) { set(x, y, zr, 33); reg(x, y, zr, it.panel, lab, held); } else reg(x, y, wz, it.panel, lab, held);
+      }
+      set(cx, 14, zr, 12);
+      PICS.push({ i: it.idx, x: cx - 1, y: 11, z: north ? z0 + 1.015 : z1 - .015, w: 3, h: 2, dir: north ? 1 : -1 });
+    }
   });
 }
+function lamp(x, z) { fill(x, 10, z, x, 12, z, 40); set(x, 13, z, 12); set(x, 14, z, 12); }
+function tree(x, z, gy, sp) {
+  const h = sp ? 6 + (hash2(x, z + 9) * 3 | 0) : 4 + (hash2(x, z + 9) * 2 | 0);
+  fill(x, gy + 1, z, x, gy + h, z, sp ? 34 : 6);
+  if (sp) {
+    for (let dy = 2; dy <= h + 2; dy++) {
+      const r = Math.min(2, Math.floor((h + 2 - dy) / 2));
+      for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
+        if (r > 1 && Math.abs(dx) === r && Math.abs(dz) === r) continue;
+        if (get(x + dx, gy + dy, z + dz) === 0) set(x + dx, gy + dy, z + dz, 7);
+      }
+    }
+    return;
+  }
+  for (let dy = h - 1; dy <= h + 1; dy++) {
+    const r = dy >= h + 1 ? 1 : 2;
+    for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
+      if (Math.abs(dx) === r && Math.abs(dz) === r && hash2(x + dx, z + dz + dy) < .5) continue;
+      if (get(x + dx, gy + 1 + dy, z + dz) === 0) set(x + dx, gy + 1 + dy, z + dz, 7);
+    }
+  }
+}
+// rolling terrain: flat around trails and buildings, hills and lakes elsewhere, a mountain wall around the island
+function terrain(rects, spts) {
+  const HM = new Uint8Array(W * D), DD = new Float32Array(W * D);
+  for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) {
+    let dd = 99;
+    for (const q of spts) { const d = Math.hypot(q[0] - x, q[1] - z) - 1.8; if (d < dd) dd = d; }
+    for (const r of rects) { const d = Math.hypot(Math.max(r.x0 - x, 0, x - r.x1), Math.max(r.z0 - z, 0, z - r.z1)); if (d < dd) dd = d; }
+    const m = sm(Math.max(0, Math.min(1, (dd - 4) / 12)));
+    const n = vnoise(x * .045 + 11, z * .045 + 7) * .65 + vnoise(x * .11, z * .11 + 3) * .35;
+    const e = sm(Math.max(0, 1 - Math.min(x, z, W - 1 - x, D - 1 - z) / 16));
+    const h = Math.max(3, Math.min(44, 9 + Math.round((n - .45) * 18 * m + e * 22)));
+    const top = h <= 8 ? 8 : h >= 28 ? 20 : h >= 19 ? 3 : 1, sub = h <= 8 ? 8 : h >= 19 ? 3 : 2;
+    for (let y = 0; y <= h; y++) world[idx(x, y, z)] = y === h ? top : y >= h - 3 ? sub : 3;
+    for (let y = h + 1; y <= 8; y++) world[idx(x, y, z)] = 39;
+    HM[x + z * W] = h; DD[x + z * W] = dd;
+  }
+  return { HM, DD };
+}
+
 function buildWorld() {
-  fill(0, 0, 0, W - 1, 5, D - 1, 3); fill(0, 6, 0, W - 1, 8, D - 1, 2); fill(0, 9, 0, W - 1, 9, D - 1, 1);
-  fill(62, 9, 21, 66, 9, 99, 32);
+  const PB = ['w_yellow', 'w_orange', 'w_blue', 'w_purple', 'w_green', 'w_red', 'ore_diamond', 'glowstone'];
+  const pItems = Object.keys(DATA.projects).map((id, i) => ({ panel: id, label: DATA.projects[id].name, bn: DATA.projects[id].block || PB[i % PB.length] }));
+  const cItems = DATA.certs.map((c, i) => ({ panel: 'cert' + i, label: c.title, idx: i }));
+  const hp = hallDims('w', 48, 60, pItems.length, true), hc = hallDims('e', 80, 44, cItems.length, false);
+  const rects = [{ x0: 58, x1: 70, z0: 100, z1: 112 }, { x0: 40, x1: 52, z0: 86, z1: 96 }, { x0: 74, x1: 86, z0: 70, z1: 80 }, hp, hc, { x0: 58, x1: 70, z0: 16, z1: 26 }];
+  const trunk = spline([[64, 101], [62, 94], [66, 87], [63, 79], [60, 71], [64, 63], [69, 55], [67, 46], [62, 38], [65, 30], [64, 24]], .6);
+  const paths = [trunk, spline([[62, 94], [58, 92], [54, 91]], .6), spline([[63, 79], [68, 77], [72, 75]], .6), spline([[60, 71], [55, 66], [50, 60]], .6), spline([[69, 55], [74, 50], [78, 44]], .6)];
+  const { HM, DD } = terrain(rects, paths.flat());
+  paths.forEach(stampPath);
+  let acc = 0, side = 1;
+  for (let i = 1; i < trunk.length; i++) {
+    const dx = trunk[i][0] - trunk[i - 1][0], dz = trunk[i][1] - trunk[i - 1][1], l = Math.hypot(dx, dz) || 1; acc += l;
+    if (acc > 10) { acc = 0; lamp(Math.round(trunk[i][0] - dz / l * side * 3), Math.round(trunk[i][1] + dx / l * side * 3)); side = -side; }
+  }
   fill(58, 9, 100, 70, 9, 112, 29); fill(59, 9, 101, 69, 9, 111, 4);
-  for (let z = 26; z <= 96; z += 10) { lamp(60, z); lamp(68, z); }
   [[59, 101], [69, 101], [59, 111], [69, 111]].forEach(([x, z]) => lamp(x, z));
 
   sign(60, 103, 'welcome', 'Read the welcome sign', 'START');
-  sign(60, 92, 'about', 'Read the About sign', 'ABOUT');
-  sign(68, 81, 'skills', 'Read the Skills sign', 'SKILLS');
-  sign(60, 59, 'projects', 'Read the Projects sign', 'PROJECTS');
-  sign(68, 43, 'certs', 'Read the Certificates sign', 'CERTIFICATES');
-  sign(60, 23, 'contact', 'Read the Contact sign', 'CONTACT');
+  sign(58, 96, 'about', 'Read the About sign', 'ABOUT');
+  sign(68, 83, 'skills', 'Read the Skills sign', 'SKILLS');
+  sign(57, 70, 'projects', 'Read the Projects sign', 'PROJECTS');
+  sign(71, 52, 'certs', 'Read the Certificates sign', 'CERTIFICATES');
+  sign(60, 24, 'contact', 'Read the Contact sign', 'CONTACT');
 
-  house(46, 88, 13, 11, 4, 5, 33, 10, 'e');
-  fill(47, 10, 89, 48, 10, 89, 20); fill(47, 10, 90, 48, 10, 91, 21);
-  fill(50, 10, 89, 53, 11, 89, 11); fill(55, 10, 96, 56, 10, 96, 5); set(52, 13, 93, 12);
+  house(40, 86, 13, 11, 4, 5, 33, 10, 'e');
+  fill(41, 10, 87, 42, 10, 87, 20); fill(41, 10, 88, 42, 10, 89, 21);
+  fill(44, 10, 87, 47, 11, 87, 11); fill(49, 10, 94, 50, 10, 94, 5); set(46, 13, 91, 12);
+  ZONES.push({ sec: 'about', name: 'About house', x0: 40, x1: 52, z0: 86, z1: 96 });
 
-  house(70, 74, 13, 11, 4, 29, 5, 4, 'w');
-  fill(71, 10, 75, 81, 11, 75, 11); fill(81, 10, 76, 81, 11, 83, 11); fill(71, 10, 83, 75, 11, 83, 11);
-  set(78, 10, 79, 19); set(78, 11, 79, 15); set(76, 13, 79, 12);
+  house(74, 70, 13, 11, 4, 29, 5, 4, 'w');
+  fill(75, 10, 71, 85, 11, 71, 11); fill(85, 10, 72, 85, 11, 79, 11); fill(75, 10, 79, 79, 11, 79, 11);
+  set(82, 10, 75, 19); set(82, 11, 75, 15); set(80, 13, 75, 12);
+  ZONES.push({ sec: 'skills', name: 'Skills library', x0: 74, x1: 86, z0: 70, z1: 80 });
 
-  ZONES.push({ sec: 'about', name: 'About house', x0: 46, x1: 58, z0: 88, z1: 98 }, { sec: 'skills', name: 'Skills library', x0: 70, x1: 82, z0: 74, z1: 84 });
-  const PB = ['w_yellow', 'w_orange', 'w_blue', 'w_purple', 'w_green', 'w_red', 'ore_diamond', 'glowstone'], CB = ['ore_gold', 'ore_diamond', 'ore_redstone', 'ore_iron', 'ore_lapis', 'quartz'];
-  hall('w', 62, Object.keys(DATA.projects).map((id, i) => ({ panel: id, label: DATA.projects[id].name, bn: DATA.projects[id].block || PB[i % PB.length] })), 'p', 'Project hall', 'projects');
-  hall('e', 45, DATA.certs.map((c, i) => ({ panel: 'cert' + i, label: c.title, bn: c.block || CB[i % CB.length] })), 'c', 'Certificate hall', 'certs');
+  hall('w', 60, pItems, true, 'Project hall', 'projects', hp);
+  hall('e', 44, cItems, false, 'Certificate hall', 'certs', hc);
 
   fill(62, 9, 20, 66, 13, 20, 19); fill(63, 10, 20, 65, 12, 20, 31);
   fill(61, 10, 20, 61, 12, 20, 12); fill(67, 10, 20, 67, 12, 20, 12);
-  regBox(62, 9, 20, 66, 13, 20, 'contact', 'Step into the Contact portal'); tag(64.5, 15, 20.5, 'CONTACT');
+  for (let y = 9; y <= 13; y++) for (let x = 62; x <= 66; x++) reg(x, y, 20, 'contact', 'Step into the Contact portal');
+  tag(64.5, 15, 20.5, 'CONTACT');
 
-  npc(60.5, 104.5, 'welcome', 'Talk to the guide', 'robe_g');
-  npc(54.5, 93.5, 'about', 'Talk to the villager (About)', 'robe');
-  npc(74.5, 79.5, 'skills', 'Talk to the librarian (Skills)', 'robe_p');
-  npc(57.5, 60.5, 'projects', 'Talk to the curator (Projects)', 'robe_g');
-  npc(71.5, 47.5, 'certs', 'Talk to the curator (Certificates)', 'robe');
-  npc(58.5, 26.5, 'contact', 'Talk to the portal keeper (Contact)', 'robe_p');
+  npc(60.5, 104.5, 'welcome', 'Talk to the guide', 'robe_g', Math.PI / 2);
+  npc(46.5, 91.5, 'about', 'Talk to the villager (About)', 'robe', Math.PI / 2);
+  npc(80.5, 75.5, 'skills', 'Talk to the librarian (Skills)', 'robe_p', -Math.PI / 2);
+  npc(46.5, 62.5, 'projects', 'Talk to the curator (Projects)', 'robe_g', Math.PI / 2);
+  npc(81.5, 47.5, 'certs', 'Talk to the curator (Certificates)', 'robe', -Math.PI / 2);
+  npc(60.5, 27.5, 'contact', 'Talk to the portal keeper (Contact)', 'robe_p', Math.PI / 2);
 
-  fill(27, 9, 95, 35, 9, 102, 8); fill(29, 9, 97, 33, 9, 100, 39);
   for (let z = 3; z < D - 3; z++) for (let x = 3; x < W - 3; x++) {
-    if (x > 14 && x < 114 && z > 10 && z < 118) continue;
-    if (x > 24 && x < 38 && z > 92 && z < 105) continue;
-    if (hash2(x * 7, z * 13) < .018) tree(x, z);
+    const i = x + z * W, h = HM[i];
+    if (DD[i] < 4 || get(x, h, z) !== 1) continue;
+    const f = vnoise(x * .08 + 50, z * .08 + 20), dens = .004 + (f > .55 ? (f - .55) * .35 : 0), r = hash2(x * 7, z * 13);
+    if (DD[i] > 5 && r < dens) tree(x, z, h, h >= 15);
+    else if (DD[i] > 5 && hash2(x * 5 + 1, z * 11) < .0016) {
+      for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) set(x + dx, h + 1, z + dz, hash2(x + dx, z + dz) < .4 ? 4 : 3);
+      set(x, h + 2, z, 3);
+    } else if (hash2(x * 3, z * 17) < .02) set(x, h, z, [20, 24, 21, 22][(hash2(x, z) * 4) | 0]);
   }
-  for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) if (vnoise(x * .09, z * .09) > .64) set(x, 40, z, 41);
+  for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) if (vnoise(x * .07, z * .07) > .6) {
+    set(x, 40, z, 41); if (vnoise(x * .07 + 9, z * .07) > .45) set(x, 41, z, 41);
+  }
 }

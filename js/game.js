@@ -6,7 +6,7 @@ const S = {
   fly: false, vy: 0, ground: false, muted: false, visited: new Set(), keys: {}, joy: [0, 0], look: [0, 0], time: 0, target: null, portalCool: 0, finished: false
 };
 try { (JSON.parse(localStorage.getItem('gk_visited') || '[]')).forEach(v => S.visited.add(v)); } catch (e) { /* ignore */ }
-S.menu = false; S.next = null; S.finished = S.visited.size >= 5;
+S.menu = false; S.inspect = false; S.sw = 0; S.next = null; S.finished = S.visited.size >= 5;
 const P = { x: 64.5, y: 10.01, z: 106.5 };
 const EYE = 1.62, RAD = .3, HGT = 1.8;
 let yaw = 0, pitch = 0;
@@ -30,8 +30,8 @@ const statGrid = () => `<div class="stats">${DATA.stats.map(s => `<div><b>${esc(
 const chips = a => `<div class="chips">${a.map(t => `<span>${esc(t)}</span>`).join('')}</div>`;
 const projCard = id => { const p = DATA.projects[id]; return `<div class="card"><small>${esc(p.tag)}</small><h3>${esc(p.name)}</h3><p>${esc(p.desc)}</p><div class="row">${A(p.url, 'View on GitHub ↗')}<button class="btn ghost" data-panel="${id}">Details</button></div></div>`; };
 const PANELS = {
-  welcome: () => ({ icon: '🧭', title: "Welcome to Gaushik's World", html: `<p class="lead">Hi, I'm <b>${esc(DATA.me.short)}</b> — ${esc(DATA.me.role.toLowerCase())}.</p><p>${esc(DATA.me.tagline)}</p>${statGrid()}<p>Follow the gravel road north. Each building is a section of my portfolio: <b>About</b>, <b>Skills</b>, <b>Projects</b>, <b>Certificates</b> and <b>Contact</b>. Talk to villagers and read signs with <kbd>E</kbd>.</p><div class="row">${A(DATA.me.resume, '📄 Resume')}${A(DATA.me.site, '🌐 Classic portfolio')}</div>` }),
-  help: () => ({ icon: '🎮', title: 'How to play', html: `<ul class="keys"><li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk</li><li><kbd>Mouse</kbd> look around</li><li><kbd>Space</kbd> jump · <kbd>Shift</kbd> sprint</li><li><kbd>E</kbd> or click: talk / read / inspect</li><li><kbd>1</kbd>–<kbd>6</kbd> teleport to a section · <kbd>7</kbd> resume · <kbd>8</kbd> GitHub · <kbd>9</kbd> LinkedIn</li><li><kbd>F</kbd> fly mode (Space up, Shift down) · <kbd>M</kbd> mute</li><li><kbd>E</kbd> on a pedestal: pick the item up and hold it · <kbd>Q</kbd> put it away</li><li><kbd>Esc</kbd> pause / close windows</li></ul><p>On a phone: left thumb to move, drag the right side to look, tap the ✋ button to interact.</p>` }),
+  welcome: () => ({ icon: '🧭', title: "Welcome to Gaushik's World", html: `<p class="lead">Hi, I'm <b>${esc(DATA.me.short)}</b> — ${esc(DATA.me.role.toLowerCase())}.</p><p>${esc(DATA.me.tagline)}</p>${statGrid()}<p>Follow the winding trails across the island. Each building is a section of my portfolio: <b>About</b>, <b>Skills</b>, <b>Projects</b>, <b>Certificates</b> and <b>Contact</b>. Talk to villagers and read signs with <kbd>E</kbd>.</p><div class="row">${A(DATA.me.resume, '📄 Resume')}${A(DATA.me.site, '🌐 Classic portfolio')}</div>` }),
+  help: () => ({ icon: '🎮', title: 'How to play', html: `<ul class="keys"><li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk</li><li><kbd>Mouse</kbd> look around</li><li><kbd>Space</kbd> jump · <kbd>Shift</kbd> sprint</li><li><kbd>E</kbd> or click: talk / read / inspect</li><li><kbd>1</kbd>–<kbd>6</kbd> teleport to a section · <kbd>7</kbd> resume · <kbd>8</kbd> GitHub · <kbd>9</kbd> LinkedIn</li><li><kbd>F</kbd> fly mode (Space up, Shift down) · <kbd>M</kbd> mute</li><li><kbd>E</kbd> on a pedestal: hold the project · on a certificate: zoom in / out · <kbd>Q</kbd> put it away</li><li><kbd>Esc</kbd> pause / close windows</li></ul><p>On a phone: left thumb to move, drag the right side to look, tap the ✋ button to interact.</p>` }),
   about: () => ({ icon: '🏠', title: 'About me', html: `<p class="lead">${esc(DATA.me.name)}</p><p>${esc(DATA.about)}</p>${statGrid()}<h3>EDUCATION</h3><p>${esc(DATA.me.edu)}</p><p class="muted">📍 ${esc(DATA.me.loc)} · 🏅 ${esc(DATA.me.badge)}</p><h3>FOCUS</h3>${chips(DATA.focus)}` }),
   skills: () => ({ icon: '📚', title: 'Skills library', html: `<h3>LANGUAGES</h3>${chips(DATA.languages)}<h3>TOOLS</h3>${chips(DATA.tools)}<h3>FOCUS AREAS</h3>${chips(DATA.focus)}` }),
   projects: () => ({ icon: '🚀', title: 'Project hall', html: `<p>Walk into the hall, pick any exhibit up from its pedestal and flip through the details.</p><div class="cards">${Object.keys(DATA.projects).map(projCard).join('')}</div>` }),
@@ -50,8 +50,8 @@ const SECOF = { about: 'about', skills: 'skills', projects: 'projects', certs: '
 Object.keys(DATA.projects).forEach(id => SECOF[id] = 'projects');
 DATA.certs.forEach((c, i) => SECOF['cert' + i] = 'certs');
 
-const QUEST = [['about', 'About house', '🏠', [52, 93]], ['skills', 'Skills library', '📚', [76, 79]], ['projects', 'Project hall', '🚀', [50, 62]],
-  ['certs', 'Certificate hall', '🏆', [78, 45]], ['contact', 'Contact portal', '🌀', [64, 21]]];
+const QUEST = [['about', 'About house', '🏠', [46, 91]], ['skills', 'Skills library', '📚', [80, 75]], ['projects', 'Project hall', '🚀', [40, 60]],
+  ['certs', 'Certificate hall', '🏆', [88, 44]], ['contact', 'Contact portal', '🌀', [64, 21]]];
 const HOT = [['1', '🧭', 'Start', 'spawn'], ['2', '🏠', 'About', 'about'], ['3', '📚', 'Skills', 'skills'], ['4', '🚀', 'Projects', 'projects'],
   ['5', '🏆', 'Certificates', 'certs'], ['6', '🌀', 'Contact', 'contact'], ['7', '📄', 'Resume', 'link:resume'], ['8', '🐙', 'GitHub', 'link:github'], ['9', '💼', 'LinkedIn', 'link:linkedin']];
 
@@ -103,8 +103,15 @@ function act(go) {
   if (go.startsWith('link:')) { window.open(DATA.me[go.slice(5)], '_blank', 'noopener'); sfx.click(); } else teleport(go);
 }
 function interact() {
-  if (S.target) { sfx.open(); if (S.target.held) toast('✋', 'In your hand', S.target.held.name); show(S.target.panel); }
-  else if (S.held) { sfx.open(); show(S.held.panel); }
+  const t = S.target; S.sw = 1;
+  if (t && t.held && t.held.pic != null) {   // certificates: shown right away, no window
+    sfx.open(); mark('certs');
+    if (S.held === t.held) S.inspect = !S.inspect; else { S.held = t.held; S.inspect = true; }
+    return;
+  }
+  if (t && t.panel === 'certs') { sfx.open(); mark('certs'); toast('🏆', 'Certificate hall', 'Walk inside and click any frame to inspect it'); return; }
+  if (t) { sfx.open(); if (t.held) toast('✋', 'In your hand', t.held.name); show(t.panel); }
+  else if (S.held) { sfx.open(); if (S.held.pic != null) S.inspect = !S.inspect; else show(S.held.panel); }
 }
 
 function hit(x, y, z) {
@@ -199,15 +206,15 @@ function updateOverlay(dt) {
 let last = performance.now();
 function frame(now) {
   requestAnimationFrame(frame);
-  const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; S.time += dt;
+  const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; S.time += dt; S.sw = Math.max(0, (S.sw || 0) - dt * 3);
   if (S.started) {
     if (!S.panel && !S.menu) update(dt);
     CAM.x = P.x; CAM.y = P.y + EYE; CAM.z = P.z; CAM.yaw = yaw; CAM.pitch = pitch;
   } else {
-    const a = S.time * .06, cx = 64 + Math.cos(a) * 52, cz = 64 + Math.sin(a) * 52, dx = 64 - cx, dz = 62 - cz;
-    CAM.x = cx; CAM.y = 26; CAM.z = cz; CAM.yaw = Math.atan2(-dx, -dz); CAM.pitch = Math.atan2(-14, Math.hypot(dx, dz));
+    const a = S.time * .06, cx = 64 + Math.cos(a) * 42, cz = 64 + Math.sin(a) * 42, dx = 64 - cx, dz = 62 - cz;
+    CAM.x = cx; CAM.y = 36; CAM.z = cz; CAM.yaw = Math.atan2(-dx, -dz); CAM.pitch = Math.atan2(-22, Math.hypot(dx, dz));
   }
-  draw(CAM, S.started ? { held: S.held, t: S.time } : null); updateOverlay(dt); if (S.started) { drawMini(); heldTag(); }
+  draw(CAM, S.started ? { held: S.held, inspect: S.inspect, sw: S.sw, t: S.time } : null, S.time); updateOverlay(dt); if (S.started) { drawMini(); heldTag(); }
 }
 
 addEventListener('keydown', e => {
@@ -218,7 +225,7 @@ addEventListener('keydown', e => {
   S.keys[e.code] = true;
   if (e.repeat) return;
   if (e.code === 'KeyE') interact();
-  else if (e.code === 'KeyQ') { if (S.held) { S.held = null; toast('📦', 'Put away', 'Back on the pedestal'); } }
+  else if (e.code === 'KeyQ') { if (S.held) { S.held = null; S.inspect = false; toast('📦', 'Put away', 'Back where it belongs'); } }
   else if (e.code === 'KeyF') { S.fly = !S.fly; S.vy = 0; toast(S.fly ? '🕊️' : '🚶', S.fly ? 'Fly mode on' : 'Fly mode off', S.fly ? 'Space up, Shift down' : 'Back on the ground'); }
   else if (e.code === 'KeyM') { S.muted = !S.muted; $('menuMute').textContent = 'Sound: ' + (S.muted ? 'off' : 'on'); }
   else { const m = /^Digit([1-9])$/.exec(e.code); if (m) act(HOT[m[1] - 1][3]); }
@@ -298,13 +305,34 @@ function initExtras() {
   const g = miniBg.getContext('2d'), im = g.createImageData(128, 128);
   const COL = { 1: [98, 160, 56], 2: [134, 96, 67], 3: [127, 127, 127], 4: [120, 120, 120], 5: [160, 122, 72], 6: [100, 80, 50], 7: [40, 100, 30], 8: [218, 206, 160], 9: [160, 200, 220], 10: [150, 76, 60], 12: [245, 196, 100], 19: [40, 20, 70], 28: [238, 232, 225], 29: [128, 128, 128], 31: [130, 60, 220], 32: [150, 145, 140], 33: [112, 82, 48], 36: [220, 220, 220], 37: [52, 52, 58], 38: [52, 52, 58], 39: [40, 100, 205] };
   for (let z = 0; z < 128; z++) for (let x = 0; x < 128; x++) {
-    let b = 0; for (let y = H - 1; y >= 0; y--) { const v = get(x, y, z); if (v && v !== 41) { b = v; break; } }
-    const k = COL[b] || [150, 150, 150], o = (z * 128 + x) * 4; im.data[o] = k[0]; im.data[o + 1] = k[1]; im.data[o + 2] = k[2]; im.data[o + 3] = 255;
+    let b = 0, hy = 9; for (let y = H - 1; y >= 0; y--) { const v = get(x, y, z); if (v && v !== 41) { b = v; hy = y; break; } }
+    const k = COL[b] || [150, 150, 150], o = (z * 128 + x) * 4; const fa = Math.max(.6, Math.min(1.25, .85 + (hy - 9) * .02)); im.data[o] = k[0] * fa; im.data[o + 1] = k[1] * fa; im.data[o + 2] = k[2] * fa; im.data[o + 3] = 255;
   }
   g.putImageData(im, 0, 0);
   heldEl = document.createElement('div'); heldEl.id = 'heldTag'; heldEl.onclick = () => { S.held = null; };
   locEl = document.createElement('div'); locEl.id = 'loc';
   $('hud').appendChild(heldEl); $('hud').appendChild(locEl);
+  DATA.certs.forEach((c, i) => {   // procedural certificate first, replaced by your real image when it loads
+    setCertTex(i, certCanvas(c));
+    const im = new Image(); im.onload = () => { try { setCertTex(i, certCanvas(c, im)); } catch (e) { /* tainted canvas */ } }; im.src = c.img;
+  });
+}
+function certCanvas(c, img) {
+  const k = document.createElement('canvas'); k.width = 512; k.height = 362; const g = k.getContext('2d');
+  if (img) { g.drawImage(img, 0, 0, 512, 362); return k; }
+  const gr = g.createLinearGradient(0, 0, 512, 362); gr.addColorStop(0, '#fff9e6'); gr.addColorStop(1, '#f1dca8'); g.fillStyle = gr; g.fillRect(0, 0, 512, 362);
+  g.strokeStyle = '#b8860b'; g.lineWidth = 10; g.strokeRect(12, 12, 488, 338); g.lineWidth = 2; g.strokeRect(28, 28, 456, 306);
+  g.textAlign = 'center'; g.fillStyle = '#7a5410'; g.font = 'bold 19px Georgia,serif'; g.fillText('CERTIFICATE OF ACHIEVEMENT', 256, 74);
+  g.fillStyle = '#1d1d1d'; g.font = 'bold 31px Georgia,serif';
+  const lines = []; let line = '';
+  for (const w of c.title.split(' ')) { const t = line ? line + ' ' + w : w; if (g.measureText(t).width > 400 && line) { lines.push(line); line = w; } else line = t; }
+  lines.push(line); lines.slice(0, 3).forEach((l, i) => g.fillText(l, 256, 128 + i * 38));
+  g.font = 'italic 17px Georgia,serif'; g.fillStyle = '#555'; g.fillText('awarded to', 256, 258);
+  g.font = 'bold 26px Georgia,serif'; g.fillStyle = '#222'; g.fillText(DATA.me.name, 256, 292);
+  g.font = '16px Georgia,serif'; g.fillStyle = '#7a5410'; g.fillText('Issued by ' + c.org, 256, 322);
+  g.beginPath(); g.arc(436, 286, 26, 0, 6.3); g.fillStyle = '#d4a017'; g.fill(); g.strokeStyle = '#8a6508'; g.lineWidth = 3; g.stroke();
+  g.fillStyle = '#fff3c4'; g.font = '28px serif'; g.fillText('★', 436, 296);
+  return k;
 }
 function drawMini() {
   const g = miniCtx; g.drawImage(miniBg, 0, 0);
@@ -313,7 +341,7 @@ function drawMini() {
   g.beginPath(); g.moveTo(0, -6); g.lineTo(4.5, 4.5); g.lineTo(-4.5, 4.5); g.closePath(); g.fill(); g.stroke(); g.restore();
 }
 function heldTag() {
-  if (S.held && !S.panel && !S.menu) { heldEl.style.display = 'block'; heldEl.textContent = '✋ ' + S.held.name + (S.touch ? ' · tap to put away' : ' · E inspect · Q put away'); }
+  if (S.held && !S.panel && !S.menu) { heldEl.style.display = 'block'; heldEl.textContent = '✋ ' + S.held.name + (S.touch ? ' · tap to put away' : (S.held.pic != null ? ' · E zoom in/out · Q put away' : ' · E inspect · Q put away')); }
   else heldEl.style.display = 'none';
 }
 function setZone(n) {
