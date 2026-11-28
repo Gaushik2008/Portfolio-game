@@ -262,14 +262,14 @@ function house(x0, z0, w, d, hgt, o) {
 }
 // halls grow with the number of items: projects get pedestals, certificates hang in frames on the walls
 function hallDims(side, ax, zc, n, pr) {
-  const rows = Math.ceil(n / 2), Li = Math.max(9, rows * (pr ? 4 : 6) + 3), z0 = zc - 5, z1 = zc + 5;
+  const rows = Math.ceil(n / 2), Li = Math.max(9, rows * (pr ? 4 : 8) + (pr ? 3 : 5)), z0 = zc - 5, z1 = zc + 5;
   return side === 'w' ? { x0: ax - Li - 1, x1: ax, z0, z1 } : { x0: ax, x1: ax + Li + 1, z0, z1 };
 }
 function hall(side, zc, items, pr, name, sec, d) {
   const { x0, x1, z0, z1 } = d;
-  house(x0, z0, x1 - x0 + 1, 11, 5, pr ? { wall: 33, floor: 33, roof: 44, trim: 34, door: 'e', ridge: 'x', wide: 1, win: true } : { wall: 28, floor: 28, roof: 45, trim: 36, door: 'w', ridge: 'x', wide: 1, win: false });
-  fill(x0 + 1, 9, zc, x1 - 1, 9, zc, pr ? 21 : 22);
-  for (let x = x0 + 3; x <= x1 - 3; x += 4) set(x, 14, zc, 12);
+  house(x0, z0, x1 - x0 + 1, 11, pr ? 5 : 6, pr ? { wall: 33, floor: 33, roof: 44, trim: 34, door: 'e', ridge: 'x', wide: 1, win: true } : { wall: 27, floor: 29, roof: 45, trim: 36, door: 'w', ridge: 'x', wide: 1, win: false });
+  fill(x0 + 1, 9, zc, x1 - 1, 9, zc, pr ? 22 : 21);
+  for (let x = x0 + 3; x <= x1 - 3; x += 4) set(x, pr ? 14 : 15, zc, 47);
   ZONES.push({ sec, name, x0, x1, z0, z1 });
   tag(side === 'w' ? x1 + .5 : x0 + .5, 19.5, zc + .5, name.toUpperCase(), 48);
   items.forEach((it, i) => {
@@ -282,15 +282,13 @@ function hall(side, zc, items, pr, name, sec, d) {
       reg(x, 10, z, it.panel, lab, held); reg(x, 11, z, it.panel, lab, held);
       tag(x + .5, 12.9, z + .5, it.label.length > 24 ? it.label.slice(0, 23) + '…' : it.label, 12);
     } else {
-      const cx = side === 'w' ? x1 - 5 - row * 6 : x0 + 5 + row * 6, wz = north ? z0 : z1, zr = north ? z0 + 1 : z1 - 1;
+      const cx = x0 + 7 + row * 8, wz = north ? z0 : z1, rz = north ? z0 + 1 : z1 - 1;
       const held = { pic: it.idx, name: it.label, panel: it.panel }, lab = 'View ' + it.label;
       HELD[it.panel] = held;
-      for (let x = cx - 2; x <= cx + 2; x++) for (let y = 10; y <= 13; y++) {
-        const hole = x >= cx - 1 && x <= cx + 1 && y >= 11 && y <= 12;
-        if (!hole) { set(x, y, zr, 33); reg(x, y, zr, it.panel, lab, held); } else reg(x, y, wz, it.panel, lab, held);
-      }
-      set(cx, 14, zr, 12);
-      PICS.push({ i: it.idx, x: cx - 1, y: 11, z: north ? z0 + 1.015 : z1 - .015, w: 3, h: 2, dir: north ? 1 : -1 });
+      for (let x = cx - 3; x <= cx + 2; x++) for (let y = 10; y <= 14; y++) reg(x, y, wz, it.panel, lab, held);
+      set(cx - 2, 15, rz, 47); set(cx + 1, 15, rz, 47);
+      tag(cx + .5, 10.2, north ? z0 + 1.6 : z1 - .6, it.label.length > 28 ? it.label.slice(0, 27) + '…' : it.label, 9);
+      PICS.push({ i: it.idx, x: cx - 3, y: 10.55, z: north ? z0 + 1.015 : z1 - .015, w: 6, h: 4.24, dir: north ? 1 : -1 });
     }
   });
 }
@@ -471,8 +469,5 @@ function buildWorld() {
       if (m > .6 && q < .5) set(x, h + 1, z, 50 + ((hash2(x, z) * 4) | 0));
       else if (q < .09) set(x, h + 1, z, 54);
     }
-  }
-  for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) if (vnoise(x * .07, z * .07) > .6) {
-    set(x, 40, z, 41); if (vnoise(x * .07 + 9, z * .07) > .45) set(x, 41, z, 41);
   }
 }

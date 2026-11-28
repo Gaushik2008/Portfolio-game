@@ -38,9 +38,12 @@ const SVS = `#version 300 es
 out vec2 v_p;
 void main(){ vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2)); v_p=p*2.0-1.0; gl_Position=vec4(v_p,0.999,1.0); }`;
 const SFS = `#version 300 es
-precision mediump float;
-uniform vec3 u_f; uniform vec3 u_r; uniform vec3 u_u; uniform vec2 u_tan; uniform vec3 u_sun;
+precision highp float;
+uniform vec3 u_f; uniform vec3 u_r; uniform vec3 u_u; uniform vec2 u_tan; uniform vec3 u_sun; uniform vec3 u_pos; uniform float u_time;
 in vec2 v_p; out vec4 o;
+float h21(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h21(i),h21(i+vec2(1.0,0.0)),f.x),mix(h21(i+vec2(0.0,1.0)),h21(i+vec2(1.0,1.0)),f.x),f.y); }
+float fbm(vec2 p){ float a=0.5,s=0.0; for(int i=0;i<4;i++){ s+=a*vn(p); p*=2.03; a*=0.5; } return s; }
 void main(){
   vec3 d=normalize(u_f+u_r*v_p.x*u_tan.x+u_u*v_p.y*u_tan.y);
   float t=clamp(d.y*1.6+0.04,0.0,1.0);
@@ -48,6 +51,13 @@ void main(){
   float s=max(dot(d,normalize(u_sun)),0.0);
   col+=vec3(1.0,0.78,0.44)*pow(s,4.0)*0.30*(1.0-t*0.6)+vec3(1.0,0.95,0.80)*pow(s,300.0)*1.8;
   col=mix(col,vec3(1.0,0.90,0.74),exp(-abs(d.y)*9.0)*0.35);
+  if(d.y>0.012){
+    vec2 q=(d.xz/(d.y+0.02))*0.34+(u_pos.xz*0.004)+vec2(u_time*0.012,u_time*0.006)+vec2(3.1,1.7);
+    float n=fbm(q), n2=fbm(q+vec2(0.05,0.08)), cov=smoothstep(0.50,0.72,n), fade=smoothstep(0.012,0.14,d.y);
+    vec3 cc=mix(vec3(1.0,0.99,0.97),vec3(0.70,0.78,0.92),clamp((n-n2)*7.0+0.35,0.0,1.0));
+    cc+=vec3(1.0,0.82,0.55)*pow(s,6.0)*0.25*cov;
+    col=mix(col,cc,cov*fade*0.95);
+  }
   o=vec4(col,1.0); }`;
 function shader(t, s) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; }
 function program(v, f) {
@@ -57,7 +67,7 @@ function program(v, f) {
 }
 function initGL() {
   prog = program(VS, FS); sprog = program(SVS, SFS);
-  for (const n of ['u_f', 'u_r', 'u_u', 'u_tan', 'u_sun']) SU[n] = gl.getUniformLocation(sprog, n);
+  for (const n of ['u_f', 'u_r', 'u_u', 'u_tan', 'u_sun', 'u_pos', 'u_time']) SU[n] = gl.getUniformLocation(sprog, n);
   gl.useProgram(prog);
   for (const n of ['u_mvp', 'u_cam', 'u_tex', 'u_fog', 'u_fr', 'u_tint', 'u_time', 'u_fx']) U[n] = gl.getUniformLocation(prog, n);
   gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
@@ -250,6 +260,9 @@ function drawPics(cam) {
     if (!certTex[q.i] || Math.hypot(q.x - cam.x, q.z - cam.z) > 45) continue;
     const x = q.x, y = q.y, z = q.z, w = q.w, h = q.h;
     const p = q.dir > 0 ? [[x, y, z], [x + w, y, z], [x + w, y + h, z], [x, y + h, z]] : [[x + w, y, z], [x, y, z], [x, y + h, z], [x + w, y + h, z]];
+    const e = .16, gz = q.dir > 0 ? z - .009 : z + .009;
+    const gp = q.dir > 0 ? [[x - e, y - e, gz], [x + w + e, y - e, gz], [x + w + e, y + h + e, gz], [x - e, y + h + e, gz]] : [[x + w + e, y - e, gz], [x - e, y - e, gz], [x - e, y + h + e, gz], [x + w + e, y + h + e, gz]];
+    texQuad(goldTex, gp, 1.0);
     texQuad(certTex[q.i], p, 1.12);
   }
   gl.bindTexture(gl.TEXTURE_2D, atlasTex);
@@ -297,7 +310,7 @@ function draw(cam, hand, time) {
   const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch), s = Math.sin(cam.yaw), c = Math.cos(cam.yaw);
   gl.disable(gl.DEPTH_TEST); gl.useProgram(sprog); gl.bindVertexArray(null);
   gl.uniform3f(SU.u_f, -s * cp, sp, -c * cp); gl.uniform3f(SU.u_r, c, 0, -s); gl.uniform3f(SU.u_u, s * sp, cp, c * sp);
-  gl.uniform2f(SU.u_tan, ty * asp, ty); gl.uniform3fv(SU.u_sun, SUN);
+  gl.uniform2f(SU.u_tan, ty * asp, ty); gl.uniform3fv(SU.u_sun, SUN); gl.uniform3f(SU.u_pos, cam.x, cam.y, cam.z); gl.uniform1f(SU.u_time, time || 0);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   gl.enable(gl.DEPTH_TEST); gl.useProgram(prog);
   const V = M.mul(M.rotX(-cam.pitch), M.mul(M.rotY(-cam.yaw), M.tr(-cam.x, -cam.y, -cam.z)));
