@@ -1,0 +1,300 @@
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const S = {
+  started: false, locked: false, drag: false, panel: null, touch: matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window,
+  fly: false, vy: 0, ground: false, muted: false, visited: new Set(), keys: {}, joy: [0, 0], look: [0, 0], time: 0, target: null, portalCool: 0, finished: false
+};
+try { (JSON.parse(localStorage.getItem('gk_visited') || '[]')).forEach(v => S.visited.add(v)); } catch (e) { /* ignore */ }
+S.menu = false; S.next = null; S.finished = S.visited.size >= 5;
+const P = { x: 64.5, y: 10.01, z: 106.5 };
+const EYE = 1.62, RAD = .3, HGT = 1.8;
+let yaw = 0, pitch = 0;
+const CAM = { x: 64, y: 24, z: 20, yaw: 0, pitch: -.3 };
+const save = () => { try { localStorage.setItem('gk_visited', JSON.stringify([...S.visited])); } catch (e) { /* ignore */ } };
+
+let AC = null;
+function beep(f, d, type, v, when) {
+  if (S.muted) return;
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime + (when || 0);
+    o.type = type || 'square'; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(v || .05, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + d);
+  } catch (e) { /* audio blocked */ }
+}
+const sfx = { click: () => beep(520, .07, 'square', .04), open: () => { beep(440, .08, 'triangle', .06); beep(660, .12, 'triangle', .06, .07); }, win: () => [523, 659, 784, 1047].forEach((f, i) => beep(f, .22, 'triangle', .07, i * .1)) };
+
+const A = (href, text, cls) => `<a class="btn ${cls || ''}" href="${esc(href)}" target="_blank" rel="noopener">${text}</a>`;
+const statGrid = () => `<div class="stats">${DATA.stats.map(s => `<div><b>${esc(s[0])}</b><span>${esc(s[1])}</span></div>`).join('')}</div>`;
+const chips = a => `<div class="chips">${a.map(t => `<span>${esc(t)}</span>`).join('')}</div>`;
+const projCard = id => { const p = DATA.projects[id]; return `<div class="card"><small>${esc(p.tag)}</small><h3>${esc(p.name)}</h3><p>${esc(p.desc)}</p><div class="row">${A(p.url, 'View on GitHub ↗')}<button class="btn ghost" data-panel="${id}">Details</button></div></div>`; };
+const PANELS = {
+  welcome: () => ({ icon: '🧭', title: "Welcome to Gaushik's World", html: `<p class="lead">Hi, I'm <b>${esc(DATA.me.short)}</b> — ${esc(DATA.me.role.toLowerCase())}.</p><p>${esc(DATA.me.tagline)}</p>${statGrid()}<p>Follow the gravel road north. Each building is a section of my portfolio: <b>About</b>, <b>Skills</b>, <b>Projects</b>, <b>Certificates</b> and <b>Contact</b>. Talk to villagers and read signs with <kbd>E</kbd>.</p><div class="row">${A(DATA.me.resume, '📄 Resume')}${A(DATA.me.site, '🌐 Classic portfolio')}</div>` }),
+  help: () => ({ icon: '🎮', title: 'How to play', html: `<ul class="keys"><li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk</li><li><kbd>Mouse</kbd> look around</li><li><kbd>Space</kbd> jump · <kbd>Shift</kbd> sprint</li><li><kbd>E</kbd> or click: talk / read / inspect</li><li><kbd>1</kbd>–<kbd>6</kbd> teleport to a section · <kbd>7</kbd> resume · <kbd>8</kbd> GitHub · <kbd>9</kbd> LinkedIn</li><li><kbd>F</kbd> fly mode (Space up, Shift down) · <kbd>M</kbd> mute</li><li><kbd>Esc</kbd> pause / close windows</li></ul><p>On a phone: left thumb to move, drag the right side to look, tap the ✋ button to interact.</p>` }),
+  about: () => ({ icon: '🏠', title: 'About me', html: `<p class="lead">${esc(DATA.me.name)}</p><p>${esc(DATA.about)}</p>${statGrid()}<h3>EDUCATION</h3><p>${esc(DATA.me.edu)}</p><p class="muted">📍 ${esc(DATA.me.loc)} · 🏅 ${esc(DATA.me.badge)}</p><h3>FOCUS</h3>${chips(DATA.focus)}` }),
+  skills: () => ({ icon: '📚', title: 'Skills library', html: `<h3>LANGUAGES</h3>${chips(DATA.languages)}<h3>TOOLS</h3>${chips(DATA.tools)}<h3>FOCUS AREAS</h3>${chips(DATA.focus)}` }),
+  projects: () => ({ icon: '🚀', title: 'Project plaza', html: `<p>Walk around the plaza to inspect each build: the bus, the rocket, the glass tower and the little portfolio house.</p><div class="cards">${Object.keys(DATA.projects).map(projCard).join('')}</div>` }),
+  certs: () => ({ icon: '🏆', title: 'Certificate gallery', html: `<div class="cards">${DATA.certs.map((c, i) => `<div class="card"><small>${esc(c.org)}</small><h3>${esc(c.title)}</h3><div class="row"><button class="btn" data-panel="cert${i}">View</button>${A(c.pdf, 'PDF ↗', 'ghost')}</div></div>`).join('')}</div><p class="muted" style="margin-top:12px">${esc(DATA.stats[3][0])} certifications in total. These are a few highlights.</p>` }),
+  contact: () => ({ icon: '🌀', title: 'Contact portal', html: `<p class="lead">Let's build something together.</p><p>${esc(DATA.me.loc)}</p><div class="links">${A('mailto:' + DATA.me.email, '✉️ ' + esc(DATA.me.email))}${A(DATA.me.github, '🐙 GitHub')}${A(DATA.me.linkedin, '💼 LinkedIn')}${A(DATA.me.resume, '📄 Resume')}${A(DATA.me.site, '🌐 Classic portfolio')}</div>` })
+};
+Object.keys(DATA.projects).forEach(id => {
+  PANELS[id] = () => { const p = DATA.projects[id]; return { icon: '🧱', title: p.name, html: `<p class="muted">${esc(p.tag)}</p><p>${esc(p.desc)}</p><div class="row">${A(p.url, 'View on GitHub ↗')}<button class="btn ghost" data-panel="projects">All projects</button></div>` }; };
+});
+DATA.certs.forEach((c, i) => {
+  PANELS['cert' + i] = () => ({ icon: '🏅', title: c.title, html: `<p class="muted">${esc(c.org)}</p><img class="cert" src="${esc(c.img)}" alt="${esc(c.title)} certificate" onerror="this.style.display='none'"><div class="row">${A(c.pdf, 'Open PDF ↗')}<button class="btn ghost" data-panel="certs">All certificates</button></div>` });
+});
+const SECOF = { about: 'about', skills: 'skills', projects: 'projects', certs: 'certs', contact: 'contact' };
+Object.keys(DATA.projects).forEach(id => SECOF[id] = 'projects');
+DATA.certs.forEach((c, i) => SECOF['cert' + i] = 'certs');
+
+const QUEST = [['about', 'About house', '🏠', [52, 93]], ['skills', 'Skills library', '📚', [76, 79]], ['projects', 'Project plaza', '🚀', [64, 58]],
+  ['certs', 'Certificate gallery', '🏆', [64, 38]], ['contact', 'Contact portal', '🌀', [64, 21]]];
+const HOT = [['1', '🧭', 'Start', 'spawn'], ['2', '🏠', 'About', 'about'], ['3', '📚', 'Skills', 'skills'], ['4', '🚀', 'Projects', 'projects'],
+  ['5', '🏆', 'Certificates', 'certs'], ['6', '🌀', 'Contact', 'contact'], ['7', '📄', 'Resume', 'link:resume'], ['8', '🐙', 'GitHub', 'link:github'], ['9', '💼', 'LinkedIn', 'link:linkedin']];
+
+let toastT = 0;
+function toast(icon, title, text) {
+  const t = $('toast');
+  t.innerHTML = `<b>${icon}</b><div><strong>${esc(title)}</strong><span>${esc(text)}</span></div>`;
+  t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 3400);
+}
+function updateHud() {
+  const n = S.visited.size, tot = QUEST.length;
+  $('prog').style.width = (n / tot * 100) + '%';
+  $('progTxt').textContent = n + ' / ' + tot + ' sections discovered';
+  S.next = QUEST.find(q => !S.visited.has(q[0])) || null;
+  $('qText').textContent = S.next ? 'Visit the ' + S.next[1] : 'All discovered! Explore freely.';
+  document.querySelectorAll('#hotbar .slot').forEach((s, i) => s.classList.toggle('done', S.visited.has(HOT[i][3])));
+}
+function mark(sec) {
+  if (!sec || S.visited.has(sec)) return;
+  S.visited.add(sec); save(); updateHud();
+  const q = QUEST.find(x => x[0] === sec);
+  toast(q[2], 'Achievement get!', q[1] + ' discovered'); sfx.win();
+  if (S.visited.size >= QUEST.length && !S.finished) {
+    S.finished = true;
+    setTimeout(() => { toast('🏆', 'Quest complete!', 'You found every section'); sfx.win(); }, 3800);
+  }
+}
+function relock() {
+  if (S.touch || !S.started || S.panel || S.menu) return;
+  try { const r = cv.requestPointerLock(); if (r && r.catch) r.catch(() => { }); } catch (e) { /* ignore */ }
+}
+function show(id) {
+  const p = PANELS[id]; if (!p) return;
+  const d = p();
+  $('pIcon').textContent = d.icon; $('pTitle').textContent = d.title; $('pBody').innerHTML = d.html;
+  $('panel').hidden = false; $('pBody').scrollTop = 0; S.panel = id; S.keys = {}; S.joy = [0, 0];
+  if (document.pointerLockElement) document.exitPointerLock();
+  mark(SECOF[id]);
+}
+function closePanel() { $('panel').hidden = true; S.panel = null; relock(); }
+function openMenu() { S.menu = true; $('menu').hidden = false; S.keys = {}; if (document.pointerLockElement) document.exitPointerLock(); }
+function closeMenu() { S.menu = false; $('menu').hidden = true; relock(); }
+function teleport(name) {
+  const t = TP[name]; if (!t) return;
+  P.x = t[0]; P.y = 10.01; P.z = t[1]; yaw = t[2]; pitch = 0; S.vy = 0; sfx.click();
+  if (S.menu) closeMenu();
+}
+function act(go) {
+  if (go.startsWith('link:')) { window.open(DATA.me[go.slice(5)], '_blank', 'noopener'); sfx.click(); } else teleport(go);
+}
+function interact() { if (S.target) { sfx.open(); show(S.target.panel); } }
+
+function hit(x, y, z) {
+  const x0 = Math.floor(x - RAD), x1 = Math.floor(x + RAD), y0 = Math.floor(y), y1 = Math.floor(y + HGT - .001), z0 = Math.floor(z - RAD), z1 = Math.floor(z + RAD);
+  for (let a = x0; a <= x1; a++) for (let b = y0; b <= y1; b++) for (let c = z0; c <= z1; c++) {
+    const t = get(a, b, c); if (t && t !== 31 && t !== 39 && t !== 41) return true;
+  }
+  return false;
+}
+function rayBox(o, d, mn, mx, tmax) {
+  let t0 = 0, t1 = tmax;
+  for (let i = 0; i < 3; i++) {
+    if (Math.abs(d[i]) < 1e-9) { if (o[i] < mn[i] || o[i] > mx[i]) return -1; continue; }
+    let a = (mn[i] - o[i]) / d[i], b = (mx[i] - o[i]) / d[i]; if (a > b) { const s = a; a = b; b = s; }
+    t0 = Math.max(t0, a); t1 = Math.min(t1, b); if (t0 > t1) return -1;
+  }
+  return t0;
+}
+function ray() {
+  const REACH = 5.5, cp = Math.cos(pitch), dx = -Math.sin(yaw) * cp, dy = Math.sin(pitch), dz = -Math.cos(yaw) * cp;
+  const ox = P.x, oy = P.y + EYE, oz = P.z;
+  let x = Math.floor(ox), y = Math.floor(oy), z = Math.floor(oz), best = null;
+  const sx = Math.sign(dx), sy = Math.sign(dy), sz = Math.sign(dz);
+  const ddx = dx ? Math.abs(1 / dx) : 1e9, ddy = dy ? Math.abs(1 / dy) : 1e9, ddz = dz ? Math.abs(1 / dz) : 1e9;
+  let tx = dx ? (sx > 0 ? x + 1 - ox : ox - x) * ddx : 1e9, ty = dy ? (sy > 0 ? y + 1 - oy : oy - y) * ddy : 1e9, tz = dz ? (sz > 0 ? z + 1 - oz : oz - z) * ddz : 1e9;
+  let t = 0;
+  for (let i = 0; i < 24 && t <= REACH; i++) {
+    const b = get(x, y, z);
+    if (b && b !== 39 && b !== 41) { const it = INTER.get(x + ',' + y + ',' + z); if (it) best = { t, panel: it.panel, label: it.label }; break; }
+    if (tx < ty && tx < tz) { x += sx; t = tx; tx += ddx; } else if (ty < tz) { y += sy; t = ty; ty += ddy; } else { z += sz; t = tz; tz += ddz; }
+  }
+  for (const n of NPCS) {
+    if (Math.hypot(n.x - ox, n.z - oz) > REACH + 1) continue;
+    const tt = rayBox([ox, oy, oz], [dx, dy, dz], [n.x - .4, n.y, n.z - .4], [n.x + .4, n.y + 1.9, n.z + .4], best ? best.t : REACH);
+    if (tt >= 0) best = { t: tt, panel: n.panel, label: n.label };
+  }
+  return best;
+}
+function update(dt) {
+  S.portalCool -= dt;
+  yaw -= S.look[0] * .006; pitch -= S.look[1] * .006; S.look[0] = S.look[1] = 0;
+  pitch = Math.max(-1.55, Math.min(1.55, pitch));
+  const k = S.keys, sh = k.ShiftLeft || k.ShiftRight;
+  const fw = (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0) - S.joy[1];
+  const st = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0) + S.joy[0];
+  let wx = -Math.sin(yaw) * fw + Math.cos(yaw) * st, wz = -Math.cos(yaw) * fw - Math.sin(yaw) * st;
+  const l = Math.hypot(wx, wz); if (l > 1) { wx /= l; wz /= l; }
+  const sp = S.fly ? 10 : (sh || (S.touch && l > .9) ? 7.2 : 4.4), vx = wx * sp, vz = wz * sp;
+  if (S.fly) S.vy = ((k.Space ? 1 : 0) - (sh ? 1 : 0)) * 8;
+  else { S.vy = Math.max(-32, S.vy - 28 * dt); if (k.Space && S.ground) S.vy = 8.8; }
+  const n = Math.max(1, Math.ceil(Math.max(Math.abs(vx), Math.abs(vz), Math.abs(S.vy)) * dt / .3)), h = dt / n;
+  S.ground = false;
+  for (let i = 0; i < n; i++) {
+    const nx = P.x + vx * h; if (!hit(nx, P.y, P.z)) P.x = nx;
+    const nz = P.z + vz * h; if (!hit(P.x, P.y, nz)) P.z = nz;
+    const ny = P.y + S.vy * h;
+    if (hit(P.x, ny, P.z)) {
+      if (S.vy < 0) { P.y = Math.floor(ny) + 1.0001; S.ground = true; } else P.y = Math.ceil(ny + HGT) - HGT - .0001;
+      S.vy = 0;
+    } else P.y = ny;
+  }
+  if (get(Math.floor(P.x), Math.floor(P.y + .6), Math.floor(P.z)) === 31 && S.portalCool <= 0) { S.portalCool = 4; sfx.open(); show('contact'); return; }
+  S.target = ray();
+}
+
+const tagEls = [];
+function updateOverlay(dt) {
+  for (const n of NPCS) {
+    const dd = Math.hypot(P.x - n.x, P.z - n.z), want = S.started && dd < 9 ? Math.atan2(P.x - n.x, P.z - n.z) : n.base;
+    let df = want - n.ang; df = Math.atan2(Math.sin(df), Math.cos(df)); n.ang += df * Math.min(1, dt * 6);
+  }
+  if (!S.started) return;
+  const pr = $('prompt'), cr = $('cross'), busy = S.panel || S.menu;
+  if (S.target && !busy) { pr.textContent = (S.touch ? '' : '[E] ') + S.target.label; pr.classList.add('on'); cr.classList.add('hot'); }
+  else { pr.classList.remove('on'); cr.classList.remove('hot'); }
+  const ar = $('arrow');
+  if (S.next) {
+    const dx = S.next[3][0] - P.x, dz = S.next[3][1] - P.z, rel = Math.atan2(-dx, -dz) - yaw;
+    ar.textContent = '▲'; ar.style.transform = 'rotate(' + (-rel) + 'rad)'; $('dist').textContent = Math.round(Math.hypot(dx, dz)) + ' m';
+  } else { ar.textContent = '★'; ar.style.transform = 'none'; $('dist').textContent = ''; }
+  TAGS.forEach((t, i) => {
+    const el = tagEls[i], p = project(t.x, t.y, t.z), d = Math.hypot(t.x - P.x, t.z - P.z);
+    if (!p || d > 42 || busy) { el.style.display = 'none'; return; }
+    el.style.display = 'block'; el.style.opacity = Math.min(1, (42 - d) / 14);
+    el.style.transform = 'translate(' + p[0].toFixed(0) + 'px,' + p[1].toFixed(0) + 'px) translate(-50%,-50%)';
+  });
+}
+
+let last = performance.now();
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; S.time += dt;
+  if (S.started) {
+    if (!S.panel && !S.menu) update(dt);
+    CAM.x = P.x; CAM.y = P.y + EYE; CAM.z = P.z; CAM.yaw = yaw; CAM.pitch = pitch;
+  } else {
+    const a = S.time * .06, cx = 64 + Math.cos(a) * 52, cz = 64 + Math.sin(a) * 52, dx = 64 - cx, dz = 62 - cz;
+    CAM.x = cx; CAM.y = 26; CAM.z = cz; CAM.yaw = Math.atan2(-dx, -dz); CAM.pitch = Math.atan2(-14, Math.hypot(dx, dz));
+  }
+  draw(CAM); updateOverlay(dt);
+}
+
+addEventListener('keydown', e => {
+  if (!S.started) return;
+  if (e.code === 'Escape') { if (S.panel) closePanel(); else if (S.menu) closeMenu(); else openMenu(); return; }
+  if (S.panel || S.menu) return;
+  if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
+  S.keys[e.code] = true;
+  if (e.repeat) return;
+  if (e.code === 'KeyE') interact();
+  else if (e.code === 'KeyF') { S.fly = !S.fly; S.vy = 0; toast(S.fly ? '🕊️' : '🚶', S.fly ? 'Fly mode on' : 'Fly mode off', S.fly ? 'Space up, Shift down' : 'Back on the ground'); }
+  else if (e.code === 'KeyM') { S.muted = !S.muted; $('menuMute').textContent = 'Sound: ' + (S.muted ? 'off' : 'on'); }
+  else { const m = /^Digit([1-9])$/.exec(e.code); if (m) act(HOT[m[1] - 1][3]); }
+});
+addEventListener('keyup', e => { S.keys[e.code] = false; });
+addEventListener('blur', () => { S.keys = {}; });
+cv.addEventListener('mousedown', e => {
+  if (!S.started || S.panel || S.menu || S.touch) return;
+  if (document.pointerLockElement === cv) { if (e.button === 0) interact(); } else { S.drag = true; relock(); }
+});
+addEventListener('mouseup', () => { S.drag = false; });
+addEventListener('mousemove', e => {
+  if (!S.started || S.panel || S.menu) return;
+  if (document.pointerLockElement === cv || S.drag) { yaw -= e.movementX * .0022; pitch -= e.movementY * .0022; pitch = Math.max(-1.55, Math.min(1.55, pitch)); }
+});
+document.addEventListener('pointerlockchange', () => {
+  S.locked = document.pointerLockElement === cv;
+  if (!S.locked && S.started && !S.panel && !S.menu && !S.touch) openMenu();
+});
+if (S.touch) {
+  document.body.classList.add('touch');
+  let jid = null, lid = null, jo = [0, 0], lp = [0, 0];
+  const joy = $('joy'), stick = $('stick');
+  cv.addEventListener('touchstart', e => {
+    e.preventDefault(); if (!S.started || S.panel || S.menu) return;
+    for (const t of e.changedTouches) {
+      if (t.clientX < innerWidth * .45 && jid === null) { jid = t.identifier; jo = [t.clientX, t.clientY]; joy.style.display = 'block'; joy.style.left = (jo[0] - 60) + 'px'; joy.style.top = (jo[1] - 60) + 'px'; }
+      else if (lid === null) { lid = t.identifier; lp = [t.clientX, t.clientY]; }
+    }
+  }, { passive: false });
+  cv.addEventListener('touchmove', e => {
+    e.preventDefault();
+    for (const t of e.changedTouches) {
+      if (t.identifier === jid) {
+        let dx = (t.clientX - jo[0]) / 50, dy = (t.clientY - jo[1]) / 50; const m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; }
+        S.joy = [dx, dy]; stick.style.transform = 'translate(' + dx * 30 + 'px,' + dy * 30 + 'px)';
+      } else if (t.identifier === lid) { S.look[0] += t.clientX - lp[0]; S.look[1] += t.clientY - lp[1]; lp = [t.clientX, t.clientY]; }
+    }
+  }, { passive: false });
+  const end = e => {
+    for (const t of e.changedTouches) {
+      if (t.identifier === jid) { jid = null; S.joy = [0, 0]; joy.style.display = 'none'; stick.style.transform = 'none'; }
+      if (t.identifier === lid) lid = null;
+    }
+  };
+  cv.addEventListener('touchend', end); cv.addEventListener('touchcancel', end);
+  const jb = $('tJump');
+  jb.addEventListener('pointerdown', () => { S.keys.Space = true; });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => jb.addEventListener(ev, () => { S.keys.Space = false; }));
+  $('tUse').addEventListener('click', interact);
+  $('tMenu').addEventListener('click', openMenu);
+}
+
+$('pClose').onclick = closePanel;
+$('panel').addEventListener('click', e => { if (e.target.id === 'panel') closePanel(); });
+$('pBody').addEventListener('click', e => { const b = e.target.closest('[data-panel]'); if (b) { sfx.click(); show(b.dataset.panel); } });
+$('helpBtn').onclick = () => show('help');
+$('resume').onclick = closeMenu;
+$('menuHelp').onclick = () => { S.menu = false; $('menu').hidden = true; show('help'); };
+$('menuMute').onclick = () => { S.muted = !S.muted; $('menuMute').textContent = 'Sound: ' + (S.muted ? 'off' : 'on'); };
+$('menuReset').onclick = () => { S.visited.clear(); S.finished = false; save(); updateHud(); toast('🔄', 'Quest reset', 'Go find every section again'); };
+$('menuTp').innerHTML = [['spawn', '🧭', 'Start']].concat(QUEST.map(q => [q[0], q[2], q[1]])).map(t => `<button class="btn" data-go="${t[0]}">${t[1]} ${esc(t[2])}</button>`).join('');
+$('menuTp').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) teleport(b.dataset.go); });
+$('hotbar').innerHTML = HOT.map((h, i) => `<div class="slot" data-i="${i}"><i>${h[0]}</i><span>${h[1]}</span><em>${esc(h[2])}</em></div>`).join('');
+$('hotbar').addEventListener('click', e => { const s = e.target.closest('.slot'); if (s) act(HOT[+s.dataset.i][3]); });
+
+$('playBtn').onclick = () => {
+  sfx.click(); $('title').hidden = true; $('hud').hidden = false; S.started = true;
+  updateHud(); show('welcome');
+};
+
+async function boot() {
+  const msg = t => { $('loadMsg').textContent = t; }, bar = p => { $('loadBar').firstElementChild.style.width = p + '%'; };
+  if (!GL_OK) { msg('WebGL2 is not available in this browser. Try the classic portfolio instead.'); return; }
+  try {
+    msg('Digging the world…'); await new Promise(r => setTimeout(r, 30));
+    buildWorld(); bar(25); msg('Compiling shaders…'); initGL(); bar(35); msg('Placing blocks…');
+    await buildMeshes(p => bar(35 + p * 65));
+    TAGS.forEach(t => {
+      const el = document.createElement('div'); el.textContent = t.text;
+      el.style.cssText = 'position:absolute;left:0;top:0;display:none;padding:4px 7px;background:rgba(0,0,0,.5);border:2px solid #000;font:400 9px "Press Start 2P",monospace;color:#fff;text-shadow:1px 1px 0 #000;white-space:nowrap;pointer-events:none';
+      $('hud').appendChild(el); tagEls.push(el);
+    });
+    $('loading').classList.add('done'); $('playBtn').disabled = false; msg('Ready');
+    requestAnimationFrame(frame);
+  } catch (err) { console.error(err); msg('Could not start: ' + err.message); }
+}
+boot();

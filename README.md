@@ -1,29 +1,19 @@
-# Portfolio Game
+# Gaushik's World — a Minecraft-style walk-through portfolio
 
-An interactive portfolio experience — navigate a particle field, discover projects, find the easter egg.
+Walk through a block world and explore the portfolio: About, Skills, Projects, Certificates, Contact.
+Talk to villagers and read signs (E / click) to open Minecraft-style windows.
 
-## Live Demo
-https://gaushik2008.github.io/Portfolio-game/
+## Run locally
+    python3 -m http.server 8000   # open http://localhost:8000
 
-## Run Locally
-```bash
-python3 -m http.server 8000
-# open http://localhost:8000
-```
+## Controls
+WASD walk, mouse look, Space jump, Shift sprint, E/click interact, 1-6 teleport, 7/8/9 resume/GitHub/LinkedIn, F fly, M mute, Esc menu. Phones: left thumb move, drag right to look, tap the hand to interact.
 
-## Features
-- Interactive particle background (mouse-reactive)
-- Project cards with hover/tap to open GitHub
-- Konami code easter egg (↑↑↓↓←→←→BA)
-- Responsive, no build step, single HTML file
-- Respects `prefers-reduced-motion`
+## Files
+- js/data.js: all portfolio content (edit this)
+- js/world.js: procedural textures and village layout
+- js/render.js: WebGL2 voxel meshing and drawing
+- js/game.js: physics, input, quests, UI
 
-## Tech
-- Vanilla HTML/CSS/JS
-- Canvas 2D API for particles
-- Google Fonts: Space Mono + Inter
-
-## Deploy to GitHub Pages
-1. Settings → Pages → Source: "Deploy from a branch"
-2. Branch: `main` / `/ (root)`
-3. Save → live at `https://gaushik2008.github.io/Portfolio-game/`
+Add assets/resume.pdf and assets/certs/{python,ibm,java,git}.{jpg,pdf} for the links and certificate previews.
+Deploy: GitHub Pages from main / root.
