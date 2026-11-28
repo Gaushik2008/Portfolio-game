@@ -293,6 +293,14 @@ $('resume').onclick = closeMenu;
 $('menuHelp').onclick = () => { S.menu = false; $('menu').hidden = true; show('help'); };
 $('menuMute').onclick = () => { S.muted = !S.muted; $('menuMute').textContent = 'Sound: ' + (S.muted ? 'off' : 'on'); };
 $('menuReset').onclick = () => { S.visited.clear(); S.finished = false; save(); updateHud(); toast('🔄', 'Quest reset', 'Go find every section again'); };
+$('menuExit').onclick = exitToTitle;
+
+function exitToTitle() {
+  S.started = false; S.panel = null; S.menu = false; S.held = null; S.inspect = false; S.fly = false; S.vy = 0;
+  $('hud').hidden = true; $('title').hidden = false; $('menu').hidden = true; $('panel').hidden = true;
+  P.x = 64.5; P.y = 10.01; P.z = 106.5; yaw = 0; pitch = 0;
+  sfx.click();
+}
 $('menuTp').innerHTML = [['spawn', '🧭', 'Start']].concat(QUEST.map(q => [q[0], q[2], q[1]])).map(t => `<button class="btn" data-go="${t[0]}">${t[1]} ${esc(t[2])}</button>`).join('');
 $('menuTp').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) teleport(b.dataset.go); });
 $('hotbar').innerHTML = HOT.map((h, i) => `<div class="slot" data-i="${i}"><i>${h[0]}</i><span>${h[1]}</span><em>${esc(h[2])}</em></div>`).join('');
