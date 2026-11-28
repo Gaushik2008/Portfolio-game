@@ -197,10 +197,10 @@ const INTER = new Map(), NPCS = [], TAGS = [], HELD = {}, ZONES = [], PICS = [],
 const BID = { brick: 10, bookshelf: 11, glowstone: 12, ore_gold: 13, ore_iron: 14, ore_diamond: 15, ore_redstone: 16, ore_coal: 17, ore_lapis: 18, obsidian: 19, w_white: 20, w_red: 21, w_blue: 22, w_green: 23, w_yellow: 24, w_orange: 25, w_purple: 26, w_black: 27, quartz: 28, ironblock: 36 };
 // six walk-in halls: west halls open east onto the road, east halls open west
 const CONTACT_ITEMS = [
-  { label: 'Email', text: DATA.me.email, url: 'mailto:' + DATA.me.email },
-  { label: 'GitHub', text: DATA.me.github.replace(/^https?:\/\//, '').replace(/\/$/, ''), url: DATA.me.github },
-  { label: 'LinkedIn', text: DATA.me.linkedin.replace(/^https?:\/\//, '').replace(/\/$/, ''), url: DATA.me.linkedin },
-  { label: 'Resume', text: 'Download my resume (PDF)', url: DATA.me.resume }
+  { label: 'Email', icon: 'email', text: DATA.me.email, url: 'mailto:' + DATA.me.email },
+  { label: 'GitHub', icon: 'github', logo: 'assets/logos/github-original.svg', text: DATA.me.github.replace(/^https?:\/\//, '').replace(/\/$/, ''), url: DATA.me.github },
+  { label: 'LinkedIn', icon: 'linkedin', logo: 'assets/logos/linkedin-plain.svg', text: DATA.me.linkedin.replace(/^https?:\/\//, '').replace(/\/$/, ''), url: DATA.me.linkedin },
+  { label: 'Resume', icon: 'resume', text: 'Open my resume (PDF)', url: DATA.me.resume }
 ];
 const ABOUT_KINDS = [['profile', 'About me'], ['bio', 'My story'], ['edu', 'Education'], ['stats', 'Highlights']];
 const SKILL_CATS = [...new Set(DATA.skills.map(s => s.cat))];
@@ -211,7 +211,7 @@ const hallDims = (side, ax, zc, n) => {
 const HALLDEF = [
   { id: 'about', name: 'About hall', icon: '🏠', side: 'w', zc: 88, n: ABOUT_KINDS.length, robe: 'robe', npcLabel: 'Talk to the guide (About)', style: { wall: 5, floor: 33, roof: 42, trim: 6, carpet: 21 } },
   { id: 'skills', name: 'Skills hall', icon: '📚', side: 'e', zc: 88, n: SKILL_CATS.length, robe: 'robe_p', npcLabel: 'Talk to the librarian (Skills)', style: { wall: 48, floor: 5, roof: 43, trim: 34, carpet: 22 } },
-  { id: 'projects', name: 'Projects hall', icon: '🚀', side: 'w', zc: 64, n: Object.keys(DATA.projects).length, robe: 'robe_g', npcLabel: 'Talk to the curator (Projects)', pedestals: true, style: { wall: 33, floor: 33, roof: 44, trim: 34, carpet: 23 } },
+  { id: 'projects', name: 'Projects hall', icon: '🚀', side: 'w', zc: 64, n: Object.keys(DATA.projects).length, robe: 'robe_g', npcLabel: 'Talk to the curator (Projects)', style: { wall: 33, floor: 33, roof: 44, trim: 34, carpet: 23 } },
   { id: 'courses', name: 'Courses hall', icon: '🎓', side: 'e', zc: 64, n: DATA.certs.length, robe: 'robe', npcLabel: 'Talk to the registrar (Courses)', style: { wall: 27, floor: 29, roof: 45, trim: 36, carpet: 21 } },
   { id: 'hackathons', name: 'Hackathons hall', icon: '🏆', side: 'w', zc: 40, n: DATA.hackathons.length, robe: 'robe_p', npcLabel: 'Talk to the organiser (Hackathons)', style: { wall: 10, floor: 29, roof: 45, trim: 34, carpet: 20 } },
   { id: 'contact', name: 'Contact hall', icon: '🌀', side: 'e', zc: 40, n: CONTACT_ITEMS.length, robe: 'robe_g', npcLabel: 'Talk to the portal keeper (Contact)', style: { wall: 29, floor: 28, roof: 44, trim: 19, carpet: 26 } }
@@ -285,25 +285,17 @@ function hall(H, items) {
   fill(x0 + 1, 9, zc - 1, x1 - 1, 9, zc + 1, st.carpet);
   for (let x = x0 + 3; x <= x1 - 3; x += 4) set(x, 15, zc, 47);
   ZONES.push({ sec: H.id, name: H.name, x0, x1, z0, z1 });
-  tag(west ? x1 + .5 : x0 + .5, 16.6, zc + .5, H.name.toUpperCase(), 34);
+  tag(west ? x1 + 1.5 : x0 - .5, 17.6, zc + .5, H.name.toUpperCase(), 70);
   GRP[H.id] = [];
   items.forEach((it, i) => {
     const row = i >> 1, north = !(i & 1), cx = west ? x1 - 6 - row * 8 : x0 + 7 + row * 8, wz = north ? z0 : z1, rz = north ? z0 + 1 : z1 - 1;
-    const e = { kind: it.kind, ref: it.ref, label: it.label, text: it.text, url: it.url, srcs: it.srcs, sec: H.id, grp: H.id, i: EXH.length };
+    const e = { kind: it.kind, ref: it.ref, cert: it.cert, icon: it.icon, direct: it.direct, label: it.label, text: it.text, url: it.url, srcs: it.srcs, sec: H.id, grp: H.id, i: EXH.length };
     EXH.push(e); GRP[H.id].push(e.i);
-    const held = { pic: e.i, name: it.label, panel: 'x' + e.i }, lab = (it.url ? 'Open ' : 'View ') + it.label;
+    const held = { pic: e.i, name: it.label, panel: 'x' + e.i }, lab = (it.direct ? 'Open ' : 'View ') + it.label;
     HELD[held.panel] = held;
     for (let x = cx - 3; x <= cx + 2; x++) for (let y = 10; y <= 14; y++) reg(x, y, wz, held.panel, lab, held);
     set(cx - 2, 15, rz, 47); set(cx + 1, 15, rz, 47);
-    tag(cx + .5, 10.25, north ? z0 + 1.6 : z1 - .6, it.label.length > 28 ? it.label.slice(0, 27) + '…' : it.label, 9);
     PICS.push({ i: e.i, x: cx - 3, y: 10.55, z: north ? z0 + 1.015 : z1 - .015, w: 6, h: 4.24, dir: north ? 1 : -1 });
-    if (H.pedestals && it.bn) {   // project hall: a pedestal in front of each card holds the project block
-      const px = cx, pz = north ? z0 + 4 : z1 - 4, pheld = { tile: T[it.bn], name: it.label, panel: it.panel }, plab = 'Pick up ' + it.label;
-      HELD[it.panel] = pheld;
-      set(px, 10, pz, 36); set(px, 11, pz, BID[it.bn] || 12);
-      reg(px, 10, pz, it.panel, plab, pheld); reg(px, 11, pz, it.panel, plab, pheld);
-      tag(px + .5, 12.9, pz + .5, it.label.length > 24 ? it.label.slice(0, 23) + '…' : it.label, 12);
-    }
   });
   const far = west ? x0 + 1 : x1 - 1;   // decoration on the far end wall
   if (H.id === 'about' || H.id === 'courses') for (let z = zc - 3; z <= zc + 3; z++) { set(far, 10, z, 11); set(far, 11, z, 11); }
@@ -393,15 +385,14 @@ function tower(cx, cz) {   // lookout landmark: tapering stone tower with a lant
 }
 
 function buildWorld() {
-  const PB = ['w_yellow', 'w_orange', 'w_blue', 'w_purple', 'w_green', 'w_red', 'ore_diamond', 'glowstone'];
   const pIds = Object.keys(DATA.projects);
   const items = {
     about: ABOUT_KINDS.map(([kind, label]) => ({ kind, label, srcs: kind === 'profile' ? ['assets/photo.jpg'] : null })),
     skills: SKILL_CATS.map(c => ({ kind: 'skillboard', ref: c, label: c, srcs: DATA.skills.filter(s => s.cat === c).map(s => s.logo) })),
-    projects: pIds.map((id, i) => ({ kind: 'project', ref: id, label: DATA.projects[id].name, panel: id, bn: DATA.projects[id].block || PB[i % PB.length] })),
-    courses: DATA.certs.map((c, i) => ({ kind: 'course', ref: i, label: c.title, srcs: [c.img] })),
-    hackathons: DATA.hackathons.map((h, i) => ({ kind: 'hack', ref: i, label: h.name })),
-    contact: CONTACT_ITEMS.map(c => ({ kind: 'contact', label: c.label, text: c.text, url: c.url }))
+    projects: pIds.map(id => ({ kind: 'project', ref: id, label: DATA.projects[id].name, url: DATA.projects[id].url })),
+    courses: DATA.certs.map(c => ({ kind: 'cert', cert: c, label: c.title, srcs: [c.img] })),
+    hackathons: DATA.hackathons.map(h => ({ kind: 'cert', cert: h, label: h.title, srcs: [h.img] })),
+    contact: CONTACT_ITEMS.map(c => ({ kind: 'contact', icon: c.icon, label: c.label, text: c.text, url: c.url, direct: true, srcs: c.logo ? [c.logo] : null }))
   };
   const plaza = { x0: 58, x1: 70, z0: 100, z1: 112 }, towerR = { x0: 88, x1: 96, z0: 18, z1: 26 }, campR = { x0: 95, x1: 106, z0: 99, z1: 109 };
   const rects = [plaza, towerR, campR, ...HALLDEF.map(h => h.d)];
@@ -425,6 +416,7 @@ function buildWorld() {
   fill(63, 10, 109, 65, 10, 111, 28); set(64, 10, 110, 39); fill(64, 11, 110, 64, 12, 110, 28); set(64, 13, 110, 47);
   [[59, 101], [69, 101], [59, 111], [69, 111]].forEach(([x, z]) => lamp(x, z));
   garden(58, 100, 70, 112, 2, .25);
+  tag(64.5, 14.5, 101.5, 'START', 40);
 
   for (const H of HALLDEF) { hall(H, items[H.id]); garden(H.d.x0, H.d.z0, H.d.x1, H.d.z1, 3, .22); }
 

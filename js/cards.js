@@ -50,8 +50,8 @@ function drawFit(g, img, x, y, w, h, cover) {
 function exhibitCanvas(ex) {
   const sec = ex.sec, A = ACC[sec], im = ex.imgs || [];
   const m = DATA.me;
-  if (ex.kind === 'course') {
-    const c = DATA.certs[ex.ref], img = im[0];
+  if (ex.kind === 'cert') {
+    const c = ex.cert, img = im[0];
     const k = document.createElement('canvas'); k.width = CW; k.height = CH; const g = k.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
     const mat = g.createLinearGradient(0, 0, 0, CH); mat.addColorStop(0, '#fbf4e2'); mat.addColorStop(1, '#eadcb8'); g.fillStyle = mat; g.fillRect(0, 0, CW, CH);
     if (img) {   // your real certificate, scaled smoothly to fit the frame
@@ -65,7 +65,7 @@ function exhibitCanvas(ex) {
     const words = c.title.split(' '), lines = []; let line = '';
     for (const w of words) { const t = line ? line + ' ' + w : w; if (g.measureText(t).width > 1200 && line) { lines.push(line); line = w; } else line = t; }
     lines.push(line); lines.slice(0, 3).forEach((l, i) => g.fillText(l, CW / 2, 450 + i * 112));
-    g.font = 'italic 44px ' + SERIF; g.fillStyle = '#6b5a36'; g.fillText('Completed by ' + m.name, CW / 2, 878);
+    g.font = 'italic 44px ' + SERIF; g.fillStyle = '#6b5a36'; g.fillText('Awarded to ' + m.name, CW / 2, 878);
     return k;
   }
   if (ex.kind === 'profile') {
@@ -94,7 +94,8 @@ function exhibitCanvas(ex) {
     g.fillStyle = a; g.font = '700 190px ' + SERIF; g.fillText(m.cgpa, 100, 700);
     g.fillStyle = '#6b5a36'; g.font = '600 40px ' + SANS; g.fillText('CGPA', 100, 760);
     g.fillStyle = '#1d1d1d'; g.font = '700 50px ' + SANS; wrap(g, '🏅 ' + m.badge, 640, 640, 780, 66, 2);
-    g.fillStyle = '#6b5a36'; g.font = '600 38px ' + SANS; g.fillText('📍 ' + m.loc, 640, 860);
+    g.fillStyle = a; g.font = '700 46px ' + SANS; wrap(g, '★ ' + m.sem, 640, 780, 780, 62, 2);
+    g.fillStyle = '#6b5a36'; g.font = '600 38px ' + SANS; g.fillText('📍 ' + m.loc, 640, 960);
     return k;
   }
   if (ex.kind === 'stats') {
@@ -130,22 +131,18 @@ function exhibitCanvas(ex) {
     g.fillStyle = a; g.font = '600 32px ' + SANS; g.textAlign = 'right'; g.fillText(p.url.replace(/^https?:\/\//, '').replace(/\/$/, ''), CW - 100, 1000); g.textAlign = 'left';
     return k;
   }
-  if (ex.kind === 'hack') {
-    const h = DATA.hackathons[ex.ref], { k, g, a } = cardBase(sec);
-    g.fillStyle = '#6b5a36'; g.font = '600 38px ' + SANS; g.fillText(h.stage, 100, 215);
-    g.fillStyle = '#1d1d1d'; g.font = '700 92px ' + SERIF; let y = wrap(g, h.name, 100, 330, CW - 200, 104, 2);
-    g.fillStyle = a; g.font = '700 50px ' + SANS; g.fillText('Project: ' + h.project, 100, y + 30); y += 100;
-    g.fillStyle = '#2b2b2b'; g.font = '400 42px ' + SANS; y = wrap(g, h.desc, 100, y + 20, CW - 200, 62, 5);
-    g.fillStyle = '#6b5a36'; g.font = '600 34px ' + SANS; if (h.note) g.fillText(h.note, 100, 985);
-    if (h.result) { const w = g.measureText(h.result).width + 80; g.fillStyle = a; g.beginPath(); g.rect(CW - 100 - w, 920, w, 80); g.fill(); g.fillStyle = '#fff'; g.font = '700 38px ' + SANS; g.textAlign = 'center'; g.fillText(h.result, CW - 100 - w / 2, 972); g.textAlign = 'left'; }
-    return k;
-  }
   if (ex.kind === 'contact') {
-    const { k, g, a } = cardBase(sec);
-    g.fillStyle = '#1d1d1d'; g.font = '700 110px ' + SERIF; g.fillText(ex.label, 100, 300);
-    g.fillStyle = a; g.font = '700 56px ' + SANS; wrap(g, ex.text, 100, 470, CW - 200, 76, 3);
-    g.fillStyle = '#6b5a36'; g.font = '600 40px ' + SANS; g.fillText(m.loc, 100, 880);
-    g.fillStyle = '#3b3b3b'; g.font = '600 38px ' + SANS; g.fillText('Press  E  while holding this card to open it', 100, 980);
+    const { k, g, a } = cardBase(sec), lx = 110, ly = 250, ls = 420;
+    g.fillStyle = 'rgba(255,255,255,.75)'; g.strokeStyle = 'rgba(0,0,0,.18)'; g.lineWidth = 4; g.fillRect(lx - 40, ly - 40, ls + 80, ls + 80); g.strokeRect(lx - 40, ly - 40, ls + 80, ls + 80);
+    if (im[0] && im[0].width) drawFit(g, im[0], lx, ly, ls, ls, false);
+    else if (ex.icon === 'email') {   // envelope
+      g.fillStyle = a; g.fillRect(lx, ly + 90, ls, ls - 180); g.strokeStyle = '#fff'; g.lineWidth = 14; g.beginPath(); g.moveTo(lx + 6, ly + 96); g.lineTo(lx + ls / 2, ly + ls / 2 + 20); g.lineTo(lx + ls - 6, ly + 96); g.stroke();
+    } else {   // document
+      g.fillStyle = a; g.fillRect(lx + 70, ly, ls - 140, ls); g.fillStyle = '#fff'; for (let i = 0; i < 6; i++) g.fillRect(lx + 110, ly + 70 + i * 52, ls - 220 - (i % 3) * 30, 18);
+    }
+    const tx = 660; g.fillStyle = '#1d1d1d'; g.font = '700 110px ' + SERIF; g.fillText(ex.label, tx, 400);
+    g.fillStyle = a; g.font = '700 46px ' + SANS; wrap(g, ex.text, tx, 500, CW - tx - 100, 64, 3);
+    g.fillStyle = '#3b3b3b'; g.font = '600 38px ' + SANS; g.fillText('Press  E  to open', tx, 700);
     return k;
   }
   return cardBase(sec).k;

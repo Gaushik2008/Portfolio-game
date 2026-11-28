@@ -31,12 +31,12 @@ const chips = a => `<div class="chips">${a.map(t => `<span>${esc(t)}</span>`).jo
 const projCard = id => { const p = DATA.projects[id]; return `<div class="card"><small>${esc(p.tag)}</small><h3>${esc(p.name)}</h3><p>${esc(p.desc)}</p><div class="row">${A(p.url, 'View on GitHub ↗')}<button class="btn ghost" data-panel="${id}">Details</button></div></div>`; };
 const PANELS = {
   welcome: () => ({ icon: '🧭', title: "Welcome to Gaushik's World", html: `<p class="lead">Hi, I'm <b>${esc(DATA.me.short)}</b> — ${esc(DATA.me.role.toLowerCase())}.</p><p>${esc(DATA.me.tagline)}</p>${statGrid()}<p>Follow the road north. Each side of it has a hall you can walk into: <b>About</b>, <b>Skills</b>, <b>Projects</b>, <b>Courses</b>, <b>Hackathons</b> and <b>Contact</b>. Look at a framed card to see it up close, and press <kbd>E</kbd> to hold it.</p><div class="row">${A(DATA.me.resume, '📄 Resume')}${A(DATA.me.site, '🌐 Classic portfolio')}</div>` }),
-  help: () => ({ icon: '🎮', title: 'How to play', html: `<ul class="keys"><li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk</li><li><kbd>Mouse</kbd> look around</li><li><kbd>Space</kbd> jump · <kbd>Shift</kbd> sprint</li><li><kbd>E</kbd> or click: talk to the docent / pick something up</li><li><kbd>1</kbd>–<kbd>7</kbd> teleport to Start and the six halls · <kbd>8</kbd> resume · <kbd>9</kbd> GitHub · <kbd>0</kbd> LinkedIn</li><li><kbd>F</kbd> fly mode (Space up, Shift down) · <kbd>M</kbd> mute</li><li>Look at a framed card and it comes up close · <kbd>E</kbd> or click pins it · <kbd>,</kbd> <kbd>.</kbd> or the mouse wheel browse the hall · <kbd>Q</kbd> puts it away</li><li><kbd>E</kbd> on a project pedestal: hold the project</li><li><kbd>Esc</kbd> pause / close windows</li></ul><p>On a phone: left thumb to move, drag the right side to look, tap the ✋ button to interact.</p>` }),
-  about: () => ({ icon: '🏠', title: 'About me', html: `<div class="two"><img class="portrait" src="assets/photo.jpg" alt="Portrait of ${esc(DATA.me.short)}" onerror="this.parentNode.style.display='block';this.remove()"><div><p class="lead">${esc(DATA.me.name)}</p><p>${esc(DATA.about)}</p></div></div>${statGrid()}<h3>EDUCATION</h3><p>${esc(DATA.me.edu)}</p><p class="muted">📍 ${esc(DATA.me.loc)} · 🏅 ${esc(DATA.me.badge)}</p><h3>FOCUS</h3>${chips(DATA.focus)}` }),
+  help: () => ({ icon: '🎮', title: 'How to play', html: `<ul class="keys"><li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk</li><li><kbd>Mouse</kbd> look around</li><li><kbd>Space</kbd> jump · <kbd>Shift</kbd> sprint</li><li><kbd>E</kbd> or click: talk to the docent / pick something up</li><li><kbd>1</kbd>–<kbd>7</kbd> teleport to Start and the six halls · <kbd>8</kbd> resume · <kbd>9</kbd> GitHub · <kbd>0</kbd> LinkedIn</li><li><kbd>F</kbd> fly mode (Space up, Shift down) · <kbd>M</kbd> mute</li><li>Look at a framed card and it comes up close · <kbd>E</kbd> or click pins it · <kbd>,</kbd> <kbd>.</kbd> or the mouse wheel browse the hall · <kbd>Q</kbd> puts it away</li><li><kbd>Esc</kbd> pause / close windows</li></ul><p>On a phone: left thumb to move, drag the right side to look, tap the ✋ button to interact.</p>` }),
+  about: () => ({ icon: '🏠', title: 'About me', html: `<div class="two"><img class="portrait" src="assets/photo.jpg" alt="Portrait of ${esc(DATA.me.short)}" onerror="this.parentNode.style.display='block';this.remove()"><div><p class="lead">${esc(DATA.me.name)}</p><p>${esc(DATA.about)}</p></div></div>${statGrid()}<h3>EDUCATION</h3><p>${esc(DATA.me.edu)}</p><p><b>★ ${esc(DATA.me.sem)}</b></p><p class="muted">📍 ${esc(DATA.me.loc)} · 🏅 ${esc(DATA.me.badge)}</p><h3>FOCUS</h3>${chips(DATA.focus)}` }),
   skills: () => ({ icon: '📚', title: 'Skills', html: `<p>Everything I work with, on display in the Skills hall.</p><div class="skills-grid">${DATA.skills.map(s => `<div class="skill-card"><img class="skill-logo" src="${esc(s.logo)}" alt="${esc(s.name)} logo" loading="lazy"><span class="skill-name">${esc(s.name)}</span><span class="skill-cat">${esc(s.cat)}</span></div>`).join('')}</div>` }),
   projects: () => ({ icon: '🚀', title: 'Projects hall', html: `<p>Pick any exhibit up from its pedestal and flip through the details.</p><div class="cards">${Object.keys(DATA.projects).map(projCard).join('')}</div>` }),
-  courses: () => ({ icon: '🎓', title: 'Courses and certificates', html: `<p>Each frame in the Courses hall shows a certificate. Walk up to one and press <kbd>E</kbd> to hold it.</p><div class="cards">${DATA.certs.map(c => `<div class="card"><small>${esc(c.org)}</small><h3>${esc(c.title)}</h3></div>`).join('')}</div>` }),
-  hackathons: () => ({ icon: '🏆', title: 'Hackathons', html: `<div class="cards">${DATA.hackathons.map(h => `<div class="card"><small>${esc(h.stage)}</small><h3>${esc(h.name)}</h3><p><b>${esc(h.project)}</b>${h.result ? ' · ' + esc(h.result) : ''}</p><p>${esc(h.desc)}</p>${h.note ? `<p class="muted">${esc(h.note)}</p>` : ''}</div>`).join('')}</div>` }),
+  courses: () => ({ icon: '🎓', title: 'Courses', html: `<p>Each frame in the Courses hall shows a certificate. Look at one to see it up close.</p><div class="cards">${DATA.certs.map(c => `<div class="card"><small>${esc(c.org)}</small><h3>${esc(c.title)}</h3></div>`).join('')}</div>` }),
+  hackathons: () => ({ icon: '🏆', title: 'Hackathons', html: `<p>Certificates from the hackathons I have taken part in.</p><div class="cards">${DATA.hackathons.map(h => `<div class="card"><small>${esc(h.org)}</small><h3>${esc(h.title)}</h3></div>`).join('')}</div>` }),
   contact: () => ({ icon: '🌀', title: 'Contact', html: `<p class="lead">Let's build something together.</p><p>${esc(DATA.me.loc)}</p><div class="links">${A('mailto:' + DATA.me.email, '✉️ ' + esc(DATA.me.email))}${A(DATA.me.github, '🐙 GitHub')}${A(DATA.me.linkedin, '💼 LinkedIn')}${A(DATA.me.resume, '📄 Resume')}${A(DATA.me.site, '🌐 Classic portfolio')}</div>` })
 };
 const PIDS = Object.keys(DATA.projects), nxt = (arr, i, d) => arr[(i + d + arr.length) % arr.length];
@@ -106,7 +106,7 @@ function interact() {
   const t = S.target; S.sw = 1;
   if (t && t.held && t.held.pic != null) {   // framed cards: pinned in front of you right away, no window
     const ex = EXH[t.held.pic]; sfx.open(); mark(ex.sec);
-    if (S.held === t.held && S.inspect && ex.url) { window.open(ex.url, ex.url.startsWith('mailto:') ? '_self' : '_blank', 'noopener'); return; }
+    if (ex.url && (ex.direct || (S.held === t.held && S.inspect))) { window.open(ex.url, ex.url.startsWith('mailto:') ? '_self' : '_blank', 'noopener'); return; }
     if (S.held === t.held) S.inspect = !S.inspect; else { S.held = t.held; S.inspect = true; }
     return;
   }
@@ -140,7 +140,7 @@ function ray() {
   let t = 0;
   for (let i = 0; i < 24 && t <= REACH; i++) {
     const b = get(x, y, z);
-    if (b && b !== 39 && b !== 41 && !CROSS[b]) { const it = INTER.get(x + ',' + y + ',' + z); if (it) best = { t, panel: it.panel, label: it.label }; break; }
+    if (b && b !== 39 && b !== 41 && !CROSS[b]) { const it = INTER.get(x + ',' + y + ',' + z); if (it) best = { t, panel: it.panel, label: it.label, held: it.held }; break; }
     if (tx < ty && tx < tz) { x += sx; t = tx; tx += ddx; } else if (ty < tz) { y += sy; t = ty; ty += ddy; } else { z += sz; t = tz; tz += ddz; }
   }
   for (const n of NPCS) {
@@ -195,8 +195,7 @@ function updateOverlay(dt) {
   }
   if (!S.started) return;
   const pr = $('prompt'), cr = $('cross'), busy = S.panel || S.menu;
-  if (S.target && !busy) { pr.textContent = (S.touch ? '' : '[E] ') + S.target.label; pr.classList.add('on'); cr.classList.add('hot'); }
-  else { pr.classList.remove('on'); cr.classList.remove('hot'); }
+  pr.classList.remove('on'); if (S.target && !busy) cr.classList.add('hot'); else cr.classList.remove('hot');
   const ar = $('arrow');
   if (S.next) {
     const dx = S.next[3][0] - P.x, dz = S.next[3][1] - P.z, rel = Math.atan2(-dx, -dz) - yaw;
