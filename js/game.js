@@ -286,7 +286,6 @@ $('helpBtn').onclick = () => show('help');
 $('resume').onclick = closeMenu;
 $('menuHelp').onclick = () => { S.menu = false; $('menu').hidden = true; show('help'); };
 $('menuMute').onclick = () => { S.muted = !S.muted; $('menuMute').textContent = 'Sound: ' + (S.muted ? 'off' : 'on'); };
-$('menuReset').onclick = () => { S.visited.clear(); S.finished = false; save(); updateHud(); toast('🔄', 'Quest reset', 'Go find every section again'); };
 $('menuExit').onclick = exitToTitle;
 
 function exitToTitle() {
