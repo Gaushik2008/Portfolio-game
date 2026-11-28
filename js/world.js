@@ -193,16 +193,34 @@ const CROSS = new Uint8Array(64);
 [[50, 'flower_r'], [51, 'flower_y'], [52, 'flower_b'], [53, 'flower_w'], [54, 'tallgrass']].forEach(([id, n]) => { bt(id, n); OPAQ[id] = 0; CROSS[id] = 1; });
 
 // ---------------------------------------------------------------- island layout
-const INTER = new Map(), NPCS = [], TAGS = [], HELD = {}, ZONES = [], PICS = [];
+const INTER = new Map(), NPCS = [], TAGS = [], HELD = {}, ZONES = [], PICS = [], EXH = [], GRP = {};
 const BID = { brick: 10, bookshelf: 11, glowstone: 12, ore_gold: 13, ore_iron: 14, ore_diamond: 15, ore_redstone: 16, ore_coal: 17, ore_lapis: 18, obsidian: 19, w_white: 20, w_red: 21, w_blue: 22, w_green: 23, w_yellow: 24, w_orange: 25, w_purple: 26, w_black: 27, quartz: 28, ironblock: 36 };
-const TP = { spawn: [64.5, 106.5, 0], about: [56.5, 91.5, Math.PI / 2], skills: [71.5, 75.5, -Math.PI / 2], projects: [51.5, 60.5, Math.PI / 2], certs: [77.5, 44.5, -Math.PI / 2], contact: [64.5, 29.5, 0] };
+// six walk-in halls: west halls open east onto the road, east halls open west
+const CONTACT_ITEMS = [
+  { label: 'Email', text: DATA.me.email, url: 'mailto:' + DATA.me.email },
+  { label: 'GitHub', text: DATA.me.github.replace(/^https?:\/\//, '').replace(/\/$/, ''), url: DATA.me.github },
+  { label: 'LinkedIn', text: DATA.me.linkedin.replace(/^https?:\/\//, '').replace(/\/$/, ''), url: DATA.me.linkedin },
+  { label: 'Resume', text: 'Download my resume (PDF)', url: DATA.me.resume }
+];
+const ABOUT_KINDS = [['profile', 'About me'], ['bio', 'My story'], ['edu', 'Education'], ['stats', 'Highlights']];
+const SKILL_CATS = [...new Set(DATA.skills.map(s => s.cat))];
+const hallDims = (side, ax, zc, n) => {
+  const rows = Math.max(1, Math.ceil(n / 2)), Li = rows * 8 + 5, z0 = zc - 5, z1 = zc + 5;
+  return side === 'w' ? { x0: ax - Li - 1, x1: ax, z0, z1 } : { x0: ax, x1: ax + Li + 1, z0, z1 };
+};
+const HALLDEF = [
+  { id: 'about', name: 'About hall', icon: '🏠', side: 'w', zc: 88, n: ABOUT_KINDS.length, robe: 'robe', npcLabel: 'Talk to the guide (About)', style: { wall: 5, floor: 33, roof: 42, trim: 6, carpet: 21 } },
+  { id: 'skills', name: 'Skills hall', icon: '📚', side: 'e', zc: 88, n: SKILL_CATS.length, robe: 'robe_p', npcLabel: 'Talk to the librarian (Skills)', style: { wall: 48, floor: 5, roof: 43, trim: 34, carpet: 22 } },
+  { id: 'projects', name: 'Projects hall', icon: '🚀', side: 'w', zc: 64, n: Object.keys(DATA.projects).length, robe: 'robe_g', npcLabel: 'Talk to the curator (Projects)', pedestals: true, style: { wall: 33, floor: 33, roof: 44, trim: 34, carpet: 23 } },
+  { id: 'courses', name: 'Courses hall', icon: '🎓', side: 'e', zc: 64, n: DATA.certs.length, robe: 'robe', npcLabel: 'Talk to the registrar (Courses)', style: { wall: 27, floor: 29, roof: 45, trim: 36, carpet: 21 } },
+  { id: 'hackathons', name: 'Hackathons hall', icon: '🏆', side: 'w', zc: 40, n: DATA.hackathons.length, robe: 'robe_p', npcLabel: 'Talk to the organiser (Hackathons)', style: { wall: 10, floor: 29, roof: 45, trim: 34, carpet: 20 } },
+  { id: 'contact', name: 'Contact hall', icon: '🌀', side: 'e', zc: 40, n: CONTACT_ITEMS.length, robe: 'robe_g', npcLabel: 'Talk to the portal keeper (Contact)', style: { wall: 29, floor: 28, roof: 44, trim: 19, carpet: 26 } }
+];
+HALLDEF.forEach(h => { h.ax = h.side === 'w' ? 48 : 80; h.d = hallDims(h.side, h.ax, h.zc, h.n); });
+const TP = { spawn: [64.5, 106.5, 0] };
+HALLDEF.forEach(h => { TP[h.id] = h.side === 'w' ? [h.ax + 3.5, h.zc + .5, Math.PI / 2] : [h.ax - 3.5, h.zc + .5, -Math.PI / 2]; });
 const reg = (x, y, z, panel, label, held) => INTER.set(x + ',' + y + ',' + z, { panel, label, held });
 const tag = (x, y, z, text, r) => TAGS.push({ x, y, z, text, r });
-function sign(x, z, panel, label, text) {
-  set(x, 10, z, 40); set(x, 11, z, 5);
-  reg(x, 10, z, panel, label); reg(x, 11, z, panel, label);
-  tag(x + .5, 12.6, z + .5, text);
-}
 function npc(x, z, panel, label, robe, face) { NPCS.push({ x, y: 10, z, panel, label, robe, ang: face, base: face }); }
 const sm = t => t * t * (3 - 2 * t);
 function spline(pts, step) {
@@ -222,7 +240,7 @@ function stampPath(sp) {
     if (Math.hypot(x - px, z - pz) <= 1.8) set(x, 9, z, hash2(x * 3, z * 5) < .12 ? 4 : 32);
   }
 }
-const LAMPS = [];
+const LAMPS = [], PORTAL = { x: 0, z: 0 };
 // A timber-framed building with a pitched shingle roof. o = { wall, floor, roof, trim, door: 'e'|'w'|'n'|'s', ridge: 'x'|'z', win, wide, chimney }
 function house(x0, z0, w, d, hgt, o) {
   const x1 = x0 + w - 1, z1 = z0 + d - 1, top = 9 + hgt;
@@ -260,37 +278,39 @@ function house(x0, z0, w, d, hgt, o) {
     fill(qx, 10 + hgt, qz, qx, 10 + hgt + k + 3, qz, 10); set(qx, 10 + hgt + k + 4, qz, 4);
   }
 }
-// halls grow with the number of items: projects get pedestals, certificates hang in frames on the walls
-function hallDims(side, ax, zc, n, pr) {
-  const rows = Math.ceil(n / 2), Li = Math.max(9, rows * (pr ? 4 : 8) + (pr ? 3 : 5)), z0 = zc - 5, z1 = zc + 5;
-  return side === 'w' ? { x0: ax - Li - 1, x1: ax, z0, z1 } : { x0: ax, x1: ax + Li + 1, z0, z1 };
-}
-function hall(side, zc, items, pr, name, sec, d) {
-  const { x0, x1, z0, z1 } = d;
-  house(x0, z0, x1 - x0 + 1, 11, pr ? 5 : 6, pr ? { wall: 33, floor: 33, roof: 44, trim: 34, door: 'e', ridge: 'x', wide: 1, win: true } : { wall: 27, floor: 29, roof: 45, trim: 36, door: 'w', ridge: 'x', wide: 1, win: false });
-  fill(x0 + 1, 9, zc, x1 - 1, 9, zc, pr ? 22 : 21);
-  for (let x = x0 + 3; x <= x1 - 3; x += 4) set(x, pr ? 14 : 15, zc, 47);
-  ZONES.push({ sec, name, x0, x1, z0, z1 });
-  tag(side === 'w' ? x1 + .5 : x0 + .5, 19.5, zc + .5, name.toUpperCase(), 48);
+// every hall is a building you walk into: framed picture cards on both side walls, a carpet, lanterns and a docent
+function hall(H, items) {
+  const { x0, x1, z0, z1 } = H.d, zc = H.zc, west = H.side === 'w', st = H.style;
+  house(x0, z0, x1 - x0 + 1, 11, 6, { wall: st.wall, floor: st.floor, roof: st.roof, trim: st.trim, door: west ? 'e' : 'w', ridge: 'x', wide: 1, win: false });
+  fill(x0 + 1, 9, zc - 1, x1 - 1, 9, zc + 1, st.carpet);
+  for (let x = x0 + 3; x <= x1 - 3; x += 4) set(x, 15, zc, 47);
+  ZONES.push({ sec: H.id, name: H.name, x0, x1, z0, z1 });
+  tag(west ? x1 + .5 : x0 + .5, 16.6, zc + .5, H.name.toUpperCase(), 34);
+  GRP[H.id] = [];
   items.forEach((it, i) => {
-    const row = i >> 1, north = !(i & 1);
-    if (pr) {
-      const x = side === 'w' ? x1 - 3 - row * 4 : x0 + 3 + row * 4, z = north ? z0 + 2 : z1 - 2;
-      const held = { tile: T[it.bn], name: it.label, panel: it.panel }, lab = 'Pick up ' + it.label;
-      HELD[it.panel] = held;
-      set(x, 10, z, 36); set(x, 11, z, BID[it.bn] || 12);
-      reg(x, 10, z, it.panel, lab, held); reg(x, 11, z, it.panel, lab, held);
-      tag(x + .5, 12.9, z + .5, it.label.length > 24 ? it.label.slice(0, 23) + '…' : it.label, 12);
-    } else {
-      const cx = x0 + 7 + row * 8, wz = north ? z0 : z1, rz = north ? z0 + 1 : z1 - 1;
-      const held = { pic: it.idx, name: it.label, panel: it.panel }, lab = 'View ' + it.label;
-      HELD[it.panel] = held;
-      for (let x = cx - 3; x <= cx + 2; x++) for (let y = 10; y <= 14; y++) reg(x, y, wz, it.panel, lab, held);
-      set(cx - 2, 15, rz, 47); set(cx + 1, 15, rz, 47);
-      tag(cx + .5, 10.2, north ? z0 + 1.6 : z1 - .6, it.label.length > 28 ? it.label.slice(0, 27) + '…' : it.label, 9);
-      PICS.push({ i: it.idx, x: cx - 3, y: 10.55, z: north ? z0 + 1.015 : z1 - .015, w: 6, h: 4.24, dir: north ? 1 : -1 });
+    const row = i >> 1, north = !(i & 1), cx = west ? x1 - 6 - row * 8 : x0 + 7 + row * 8, wz = north ? z0 : z1, rz = north ? z0 + 1 : z1 - 1;
+    const e = { kind: it.kind, ref: it.ref, label: it.label, text: it.text, url: it.url, srcs: it.srcs, sec: H.id, grp: H.id, i: EXH.length };
+    EXH.push(e); GRP[H.id].push(e.i);
+    const held = { pic: e.i, name: it.label, panel: 'x' + e.i }, lab = (it.url ? 'Open ' : 'View ') + it.label;
+    HELD[held.panel] = held;
+    for (let x = cx - 3; x <= cx + 2; x++) for (let y = 10; y <= 14; y++) reg(x, y, wz, held.panel, lab, held);
+    set(cx - 2, 15, rz, 47); set(cx + 1, 15, rz, 47);
+    tag(cx + .5, 10.25, north ? z0 + 1.6 : z1 - .6, it.label.length > 28 ? it.label.slice(0, 27) + '…' : it.label, 9);
+    PICS.push({ i: e.i, x: cx - 3, y: 10.55, z: north ? z0 + 1.015 : z1 - .015, w: 6, h: 4.24, dir: north ? 1 : -1 });
+    if (H.pedestals && it.bn) {   // project hall: a pedestal in front of each card holds the project block
+      const px = cx, pz = north ? z0 + 4 : z1 - 4, pheld = { tile: T[it.bn], name: it.label, panel: it.panel }, plab = 'Pick up ' + it.label;
+      HELD[it.panel] = pheld;
+      set(px, 10, pz, 36); set(px, 11, pz, BID[it.bn] || 12);
+      reg(px, 10, pz, it.panel, plab, pheld); reg(px, 11, pz, it.panel, plab, pheld);
+      tag(px + .5, 12.9, pz + .5, it.label.length > 24 ? it.label.slice(0, 23) + '…' : it.label, 12);
     }
   });
+  const far = west ? x0 + 1 : x1 - 1;   // decoration on the far end wall
+  if (H.id === 'about' || H.id === 'courses') for (let z = zc - 3; z <= zc + 3; z++) { set(far, 10, z, 11); set(far, 11, z, 11); }
+  if (H.id === 'skills') for (let z = zc - 3; z <= zc + 3; z += 1) { set(far, 10, z, 36); set(far, 11, z, [13, 14, 15, 18, 16, 17, 13][z - zc + 3]); }
+  if (H.id === 'projects' || H.id === 'hackathons') { for (let z = zc - 2; z <= zc + 2; z++) set(far, 10, z, 28); set(far, 11, zc, 13); }
+  const dx = west ? x1 - 2.5 : x0 + 2.5;
+  NPCS.push({ x: dx, y: 10, z: zc + 3.6, panel: H.id, label: H.npcLabel, robe: H.robe, ang: west ? Math.PI / 2 : -Math.PI / 2, base: west ? Math.PI / 2 : -Math.PI / 2 });
 }
 function lamp(x, z) { fill(x, 10, z, x, 12, z, 40); set(x, 13, z, 47); set(x, 14, z, 47); LAMPS.push([x, z]); }
 function tree(x, z, gy, sp) {
@@ -343,8 +363,8 @@ function garden(x0, z0, x1, z1, m, dens) {   // flowers and grass tufts around a
 }
 function carveStream(HM) {   // a winding stream east of the plaza; the trail crosses it on a plank bridge
   const cells = new Set();
-  for (let z = 88; z <= 112; z++) {
-    const cx = 86 + 2.2 * Math.sin(z * .21), wd = z < 91 || z > 109 ? 3.3 : 2.1;
+  for (let z = 97; z <= 112; z++) {
+    const cx = 86 + 2.2 * Math.sin(z * .21), wd = z < 100 || z > 109 ? 3.3 : 2.1;
     for (let dz = -3; dz <= 3; dz++) for (let dx = -4; dx <= 4; dx++) {
       const x = Math.round(cx) + dx, zz = z + dz, d = Math.hypot(x - cx, dz);
       if (d <= wd) {
@@ -374,22 +394,22 @@ function tower(cx, cz) {   // lookout landmark: tapering stone tower with a lant
 
 function buildWorld() {
   const PB = ['w_yellow', 'w_orange', 'w_blue', 'w_purple', 'w_green', 'w_red', 'ore_diamond', 'glowstone'];
-  const pItems = Object.keys(DATA.projects).map((id, i) => ({ panel: id, label: DATA.projects[id].name, bn: DATA.projects[id].block || PB[i % PB.length] }));
-  const cItems = DATA.certs.map((c, i) => ({ panel: 'cert' + i, label: c.title, idx: i }));
-  const sItems = DATA.skills.map((s, i) => ({ panel: 'skill' + i, label: s.name, logo: s.logo, cat: s.cat }));
-  const hp = hallDims('w', 48, 60, pItems.length, true), hc = hallDims('e', 80, 44, cItems.length, false), hs = hallDims('w', 48, 30, sItems.length, false);
-  const rects = [{ x0: 58, x1: 70, z0: 100, z1: 112 }, { x0: 40, x1: 52, z0: 86, z1: 96 }, { x0: 74, x1: 86, z0: 70, z1: 80 }, hp, hc, hs, { x0: 58, x1: 70, z0: 16, z1: 26 },
-    { x0: 88, x1: 96, z0: 27, z1: 35 }, { x0: 95, x1: 106, z0: 91, z1: 101 }];
-  const trunk = spline([[64, 101], [61, 94], [67, 88], [64, 80], [58, 73], [63, 65], [70, 57], [67, 48], [61, 40], [66, 32], [64, 24]], .6);
+  const pIds = Object.keys(DATA.projects);
+  const items = {
+    about: ABOUT_KINDS.map(([kind, label]) => ({ kind, label, srcs: kind === 'profile' ? ['assets/photo.jpg'] : null })),
+    skills: SKILL_CATS.map(c => ({ kind: 'skillboard', ref: c, label: c, srcs: DATA.skills.filter(s => s.cat === c).map(s => s.logo) })),
+    projects: pIds.map((id, i) => ({ kind: 'project', ref: id, label: DATA.projects[id].name, panel: id, bn: DATA.projects[id].block || PB[i % PB.length] })),
+    courses: DATA.certs.map((c, i) => ({ kind: 'course', ref: i, label: c.title, srcs: [c.img] })),
+    hackathons: DATA.hackathons.map((h, i) => ({ kind: 'hack', ref: i, label: h.name })),
+    contact: CONTACT_ITEMS.map(c => ({ kind: 'contact', label: c.label, text: c.text, url: c.url }))
+  };
+  const plaza = { x0: 58, x1: 70, z0: 100, z1: 112 }, towerR = { x0: 88, x1: 96, z0: 18, z1: 26 }, campR = { x0: 95, x1: 106, z0: 99, z1: 109 };
+  const rects = [plaza, towerR, campR, ...HALLDEF.map(h => h.d)];
+  const trunk = spline([[64, 101], [62, 95], [66, 89], [64, 80], [61, 72], [65, 64], [62, 54], [66, 47], [64, 40], [64, 30]], .6);
   const paths = [trunk,
-    spline([[61, 94], [57, 92], [54, 91]], .6),                                   // about
-    spline([[64, 80], [69, 77], [72, 75]], .6),                                   // skills library
-    spline([[58, 73], [54, 67], [50, 60]], .6),                                   // projects
-    spline([[70, 57], [75, 50], [78, 44]], .6),                                   // certificates
-    spline([[64, 80], [61, 70], [55, 60], [50, 45], [48, 30]], .6),               // skills hall
-    spline([[62, 91], [57, 84], [52, 77], [54, 67]], .6),                         // loop: about -> projects
-    spline([[66, 32], [76, 35], [84, 32], [90, 31]], .6),                         // lookout
-    spline([[70, 104], [77, 103], [84, 103], [91, 100], [99, 96]], .6)];          // stream bridge and campfire
+    ...HALLDEF.map(h => spline(h.side === 'w' ? [[64, h.zc], [57, h.zc], [h.ax + 2, h.zc]] : [[64, h.zc], [72, h.zc], [h.ax - 2, h.zc]], .6)),
+    spline([[64, 30], [74, 29], [84, 28], [91, 27]], .6),                       // lookout
+    spline([[70, 104], [77, 103], [84, 103], [91, 102], [99, 104]], .6)];       // stream bridge and campfire
   const { HM, DD } = terrain(rects, paths.flat());
   paths.forEach(stampPath);
   carveStream(HM);
@@ -406,59 +426,25 @@ function buildWorld() {
   [[59, 101], [69, 101], [59, 111], [69, 111]].forEach(([x, z]) => lamp(x, z));
   garden(58, 100, 70, 112, 2, .25);
 
-  sign(60, 103, 'welcome', 'Read the welcome sign', 'START');
-  sign(58, 96, 'about', 'Read the About sign', 'ABOUT');
-  sign(68, 83, 'skills', 'Read the Skills sign', 'SKILLS');
-  sign(56, 71, 'projects', 'Read the Projects sign', 'PROJECTS');
-  sign(72, 52, 'certs', 'Read the Certificate hall sign', 'CERTIFICATE HALL');
-  sign(48, 30, 'skills', 'Read the Skills hall sign', 'SKILLS HALL');
-  sign(60, 25, 'contact', 'Read the Contact sign', 'CONTACT');
+  for (const H of HALLDEF) { hall(H, items[H.id]); garden(H.d.x0, H.d.z0, H.d.x1, H.d.z1, 3, .22); }
 
-  // About: a cosy cottage with a brick chimney
-  house(40, 86, 13, 11, 4, { wall: 5, floor: 33, roof: 42, trim: 6, door: 'e', ridge: 'x', chimney: [44, 88] });
-  fill(41, 10, 87, 42, 10, 87, 20); fill(41, 10, 88, 42, 10, 89, 21);
-  fill(44, 10, 90, 47, 10, 90, 11); fill(49, 10, 94, 50, 10, 94, 5); set(46, 13, 91, 47);
-  fill(44, 10, 87, 44, 10, 87, 10); set(44, 11, 87, 12);
-  ZONES.push({ sec: 'about', name: 'About house', x0: 40, x1: 52, z0: 86, z1: 96 });
-  garden(40, 86, 52, 96, 3, .3);
-
-  // Skills: a mossy stone library with a blue roof
-  house(74, 70, 13, 11, 4, { wall: 48, floor: 5, roof: 43, trim: 34, door: 'w', ridge: 'x', win: false });
-  fill(75, 10, 71, 85, 11, 71, 11); fill(85, 10, 72, 85, 11, 79, 11); fill(75, 10, 79, 79, 11, 79, 11); fill(81, 10, 79, 85, 11, 79, 11);
-  set(82, 10, 75, 19); set(82, 11, 75, 15); set(80, 13, 75, 47); set(78, 13, 75, 47);
-  ZONES.push({ sec: 'skills', name: 'Skills library', x0: 74, x1: 86, z0: 70, z1: 80 });
-  garden(74, 70, 86, 80, 3, .22);
-
-  hall('w', 60, pItems, true, 'Project hall', 'projects', hp);
-  hall('e', 44, cItems, false, 'Certificate hall', 'certs', hc);
-  hall('w', 30, sItems, false, 'Skills hall', 'skills', hs);
-  garden(hp.x0, hp.z0, hp.x1, hp.z1, 3, .2); garden(hc.x0, hc.z0, hc.x1, hc.z1, 3, .22); garden(hs.x0, hs.z0, hs.x1, hs.z1, 3, .22);
-
-  // Contact: portal on a stone terrace
-  fill(58, 9, 16, 70, 9, 24, 29); fill(59, 9, 17, 69, 9, 23, 4);
-  fill(62, 9, 20, 66, 13, 20, 19); fill(63, 10, 20, 65, 12, 20, 31);
-  fill(61, 10, 20, 61, 12, 20, 47); fill(67, 10, 20, 67, 12, 20, 47);
-  for (let y = 9; y <= 13; y++) for (let x = 62; x <= 66; x++) reg(x, y, 20, 'contact', 'Step into the Contact portal');
-  tag(64.5, 15, 20.5, 'CONTACT');
-  [[59, 17], [69, 17], [59, 23], [69, 23]].forEach(([x, z]) => lamp(x, z));
-  garden(58, 16, 70, 24, 2, .25);
+  // Contact hall: the portal fills the far end wall (walk into it to open the contact window)
+  { const H = HALLDEF[5], { x1, z0, z1 } = H.d, zc = H.zc;
+    fill(x1, 9, zc - 2, x1, 13, zc + 2, 19); fill(x1, 10, zc - 1, x1, 12, zc + 1, 31);
+    fill(x1, 10, zc - 3, x1, 12, zc - 3, 47); fill(x1, 10, zc + 3, x1, 12, zc + 3, 47);
+    for (let y = 9; y <= 13; y++) for (let z = zc - 2; z <= zc + 2; z++) reg(x1, y, z, 'contact', 'Step into the Contact portal');
+    PORTAL.x = x1 + .5; PORTAL.z = zc + .5; tag(x1 - .5, 14.4, zc + .5, 'PORTAL', 14); }
 
   // Lookout tower and campfire clearing
-  tower(92, 31);
-  tag(92.5, 34, 31.5, 'LOOKOUT', 50);
-  fill(99, 10, 96, 99, 10, 96, 40); set(99, 11, 96, 47);
-  for (const [a, b] of [[-2, 0], [2, 0], [0, -2], [0, 2]]) { set(99 + a, 10, 96 + b, 33); set(99 + a, 9, 96 + b, 33); }
-  for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) set(99 + a, 9, 96 + b, 4);
-  tag(99.5, 13.2, 96.5, 'CAMPFIRE', 24); LAMPS.push([99, 96]);
-  garden(95, 91, 106, 101, 2, .3);
+  tower(92, 22);
+  tag(92.5, 25, 22.5, 'LOOKOUT', 50);
+  fill(99, 10, 104, 99, 10, 104, 40); set(99, 11, 104, 47);
+  for (const [a, b] of [[-2, 0], [2, 0], [0, -2], [0, 2]]) { set(99 + a, 10, 104 + b, 33); set(99 + a, 9, 104 + b, 33); }
+  for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) set(99 + a, 9, 104 + b, 4);
+  tag(99.5, 13.2, 104.5, 'CAMPFIRE', 24); LAMPS.push([99, 104]);
+  garden(95, 99, 106, 109, 2, .3);
 
   npc(60.5, 104.5, 'welcome', 'Talk to the guide', 'robe_g', Math.PI / 2);
-  npc(46.5, 91.5, 'about', 'Talk to the villager (About)', 'robe', Math.PI / 2);
-  npc(80.5, 75.5, 'skills', 'Talk to the librarian (Skills)', 'robe_p', -Math.PI / 2);
-  npc(46.5, 62.5, 'projects', 'Talk to the curator (Projects)', 'robe_g', Math.PI / 2);
-  npc(83.5, 46.5, 'certs', 'Talk to the curator (Certificate hall)', 'robe', -Math.PI / 2);
-  npc(46.5, 32.5, 'skills', 'Talk to the curator (Skills hall)', 'robe_g', Math.PI / 2);
-  npc(60.5, 27.5, 'contact', 'Talk to the portal keeper (Contact)', 'robe_p', Math.PI / 2);
 
   // trees, boulders, meadow flowers and tall grass
   for (let z = 3; z < D - 3; z++) for (let x = 3; x < W - 3; x++) {

@@ -67,6 +67,16 @@ const DATA = {
       desc: 'A competition-entry portfolio in plain HTML, CSS and JavaScript. It has a line-vortex hero, glass cards and scroll animations, all in a single static page with no build step.'
     }
   },
+  // Hackathons hall: one framed card per entry.
+  hackathons: [
+    { name: 'Smart India Hackathon 2026', stage: 'Internal round', project: 'UrbanPulse', result: 'Internal finalist', note: 'Problem statement SIH26124 · Team HEXA_MINDS_6',
+      desc: 'Our team built UrbanPulse: bus-mounted cameras and computer vision that detect potholes and other road anomalies, so repairs can be prioritised from routine bus journeys.' },
+    { name: 'NASA Space Apps Challenge', stage: 'Global hackathon', project: 'NitroGravity', result: '', note: '3D mission design game',
+      desc: 'NitroGravity lets you assemble a rocket, launch it and read a debrief that names the exact cause of success or failure.' },
+    { name: 'Homingo Hack Days 2026', stage: 'Online AI hackathon on Unstop · LLM apps track', project: 'ClaimBack', result: '', note: 'NVIDIA Nemotron backend',
+      desc: 'ClaimBack helps people appeal rejected health-insurance claims, built on an NVIDIA Nemotron backend.' }
+  ],
+  // Courses hall: a certificate frame for each entry (optional block: 'ore_gold' etc.).
   // Add as many certificates as you like: a pedestal is built in the Certificate Hall for each one (optional block: 'ore_gold' etc.).
   certs: [
     { org: 'Infosys Springboard', title: 'Python Programming', img: 'assets/certs/python.jpg' },

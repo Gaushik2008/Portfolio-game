@@ -19,7 +19,7 @@ uniform mat4 u_mvp; uniform vec3 u_cam;
 out vec2 v_uv; out float v_l; out float v_d;
 void main(){ gl_Position=u_mvp*vec4(a_pos,1.0); v_uv=a_uv; v_l=a_l; v_d=length(a_pos-u_cam); }`;
 const FS = `#version 300 es
-precision mediump float;
+precision highp float;
 uniform sampler2D u_tex; uniform vec3 u_fog; uniform vec2 u_fr; uniform float u_tint; uniform float u_time; uniform float u_fx;
 in vec2 v_uv; in float v_l; in float v_d; out vec4 o;
 void main(){
@@ -115,9 +115,9 @@ function drawFX(cam, t) {
     let gy = 9; for (let y = 30; y > 4; y--) { const q = get(Math.floor(x), y, Math.floor(z)); if (q && q !== 41 && q !== 39 && !CROSS[q]) { gy = y; break; } }
     quad(x, gy + 1.6 + d * 2.4 + Math.sin(t * .8 + i * 2) * .5, z, .07 + d * .04, uvY, Math.max(0, .15 + 1.1 * (.5 + .5 * Math.sin(t * 1.9 + i * 3.1))));
   }
-  if (Math.hypot(cam.x - 64, cam.z - 20) < 70) for (let i = 0; i < 18; i++) {   // contact portal sparks
+  if (Math.hypot(cam.x - PORTAL.x, cam.z - PORTAL.z) < 70) for (let i = 0; i < 18; i++) {   // contact portal sparks
     const k = (t * .45 + i / 18) % 1;
-    quad(64.5 + Math.sin(i * 7 + t * 1.3) * 1.1, 10 + k * 5.5, 20.5 + Math.cos(i * 5 + t) * .5, .1, i % 3 ? uvP : uvW, 1 - k * .8);
+    quad(PORTAL.x - .6 + Math.cos(i * 5 + t) * .3, 10 + k * 3.2, PORTAL.z + Math.sin(i * 7 + t * 1.3) * 1.2, .1, i % 3 ? uvP : uvW, 1 - k * .8);
   }
   for (const L of LAMPS) {   // soft glow around every lantern post
     if (Math.hypot(L[0] - cam.x, L[1] - cam.z) > 48) continue;
@@ -132,15 +132,33 @@ function attribs() {
   gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 24, 12);
   gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 24, 20);
 }
-// certificate textures (a canvas or a loaded image per certificate)
-const certTex = [];
-function setCertTex(i, src) {
-  let t = certTex[i]; if (!t) { t = gl.createTexture(); certTex[i] = t; }
-  gl.bindTexture(gl.TEXTURE_2D, t);
+// picture-card textures: drawn on demand at high resolution, mip-mapped and anisotropically filtered so they stay sharp.
+// A small cache keeps video memory in check: textures that have not been looked at for a while are released.
+const texCache = new Map(); let texFrame = 0, ANISO = null, ANISO_MAX = 1;
+function uploadTex(tex, src) {
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  if (ANISO) gl.texParameterf(gl.TEXTURE_2D, ANISO.TEXTURE_MAX_ANISOTROPY_EXT, ANISO_MAX);
   gl.bindTexture(gl.TEXTURE_2D, atlasTex);
+}
+function getTex(i) {
+  let e = texCache.get(i);
+  if (!e) {
+    if (!ANISO) { ANISO = gl.getExtension('EXT_texture_filter_anisotropic') || false; if (ANISO) ANISO_MAX = Math.min(8, gl.getParameter(ANISO.MAX_TEXTURE_MAX_ANISOTROPY_EXT)); }
+    const ex = EXH[i]; e = { tex: gl.createTexture(), used: texFrame };
+    texCache.set(i, e); uploadTex(e.tex, exhibitCanvas(ex));
+    loadExhibitAssets(ex, () => { if (texCache.get(i) === e) uploadTex(e.tex, exhibitCanvas(ex)); });
+    if (texCache.size > 14) {
+      let old = null, oi = -1;
+      for (const [k, v] of texCache) if (k !== i && v.used < texFrame - 30 && (!old || v.used < old.used)) { old = v; oi = k; }
+      if (old) { gl.deleteTexture(old.tex); texCache.delete(oi); }
+    }
+  }
+  e.used = texFrame; return e.tex;
 }
 
 // ---------------------------------------------------------------- meshing
@@ -257,13 +275,13 @@ function drawNPCs(cam) {
 // certificates hanging on the hall walls
 function drawPics(cam) {
   for (const q of PICS) {
-    if (!certTex[q.i] || Math.hypot(q.x - cam.x, q.z - cam.z) > 45) continue;
+    if (Math.hypot(q.x + 3 - cam.x, q.z - cam.z) > 42) continue;
     const x = q.x, y = q.y, z = q.z, w = q.w, h = q.h;
     const p = q.dir > 0 ? [[x, y, z], [x + w, y, z], [x + w, y + h, z], [x, y + h, z]] : [[x + w, y, z], [x, y, z], [x, y + h, z], [x + w, y + h, z]];
     const e = .16, gz = q.dir > 0 ? z - .009 : z + .009;
     const gp = q.dir > 0 ? [[x - e, y - e, gz], [x + w + e, y - e, gz], [x + w + e, y + h + e, gz], [x - e, y + h + e, gz]] : [[x + w + e, y - e, gz], [x - e, y - e, gz], [x - e, y + h + e, gz], [x + w + e, y + h + e, gz]];
     texQuad(goldTex, gp, 1.0);
-    texQuad(certTex[q.i], p, 1.12);
+    texQuad(getTex(q.i), p, 1.12);
   }
   gl.bindTexture(gl.TEXTURE_2D, atlasTex);
 }
@@ -286,27 +304,29 @@ function drawHeld(cam, h) {
   flush(o);
   const showPic = (i, cc, hw, hh) => {
     const P = (a, b, d) => [cc[0] + r[0] * a * hw + u[0] * b * hh + f[0] * (d || 0), cc[1] + r[1] * a * hw + u[1] * b * hh + f[1] * (d || 0), cc[2] + r[2] * a * hw + u[2] * b * hh + f[2] * (d || 0)];
-    const e = 1.045;
-    texQuad(goldTex, [P(-e, -e * 1.07, .004), P(e, -e * 1.07, .004), P(e, e * 1.07, .004), P(-e, e * 1.07, .004)], 1.0);
-    texQuad(certTex[i], [P(-1, -1), P(1, -1), P(1, 1), P(-1, 1)], 1.15);
+    const e = 1.03;
+    texQuad(goldTex, [P(-e, -e * 1.03, .004), P(e, -e * 1.03, .004), P(e, e * 1.03, .004), P(-e, e * 1.03, .004)], 1.0);
+    texQuad(getTex(i), [P(-1, -1), P(1, -1), P(1, 1), P(-1, 1)], 1.15);
   };
-  if (hl && hl.pic != null && certTex[hl.pic] && h.inspect) showPic(hl.pic, at(.8, 0, 0), .42, .3);
-  else if (h.hover != null && certTex[h.hover]) showPic(h.hover, at(.7, 0, 0), .34, .24);
-  else if (hl && hl.pic != null && certTex[hl.pic]) showPic(hl.pic, at(.55, .24, -.18 + bob), .16, .113);
+  // the card fills most of the screen when pinned: size it from the real field of view so it is always shown at full sharpness
+  const fit = (d, fill) => { const hh = d * VIEW.ty, hw = hh * VIEW.asp, w = Math.min(hw * fill, hh * fill * 1.415); return [w, w / 1.415]; };
+  if (hl && hl.pic != null && h.inspect) { const [w, hh] = fit(.62, .86); showPic(hl.pic, at(.62, 0, 0), w, hh); }
+  else if (h.hover != null) { const [w, hh] = fit(.62, .6); showPic(h.hover, at(.62, 0, 0), w, hh); }
+  else if (hl && hl.pic != null) showPic(hl.pic, at(.55, .24, -.18 + bob), .16, .113);
   gl.bindTexture(gl.TEXTURE_2D, atlasTex);
 }
 
 // ---------------------------------------------------------------- frame
-let MVP = M.id();
+let MVP = M.id(); const VIEW = { asp: 1, ty: .7 };
 function resize() {
-  const d = Math.min(window.devicePixelRatio || 1, 1.75), w = Math.floor(innerWidth * d), h = Math.floor(innerHeight * d);
+  const d = Math.min(window.devicePixelRatio || 1, 2), w = Math.floor(innerWidth * d), h = Math.floor(innerHeight * d);
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
   gl.viewport(0, 0, w, h);
 }
 function draw(cam, hand, time) {
   resize();
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-  const asp = cv.width / cv.height, fov = asp < 1 ? 1.4 : 1.2, ty = Math.tan(fov / 2);
+  const asp = cv.width / cv.height, fov = asp < 1 ? 1.4 : 1.2, ty = Math.tan(fov / 2); VIEW.asp = asp; VIEW.ty = ty; texFrame++;
   const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch), s = Math.sin(cam.yaw), c = Math.cos(cam.yaw);
   gl.disable(gl.DEPTH_TEST); gl.useProgram(sprog); gl.bindVertexArray(null);
   gl.uniform3f(SU.u_f, -s * cp, sp, -c * cp); gl.uniform3f(SU.u_r, c, 0, -s); gl.uniform3f(SU.u_u, s * sp, cp, c * sp);
