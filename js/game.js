@@ -30,25 +30,21 @@ const statGrid = () => `<div class="stats">${DATA.stats.map(s => `<div><b>${esc(
 const chips = a => `<div class="chips">${a.map(t => `<span>${esc(t)}</span>`).join('')}</div>`;
 const projCard = id => { const p = DATA.projects[id]; return `<div class="card"><small>${esc(p.tag)}</small><h3>${esc(p.name)}</h3><p>${esc(p.desc)}</p><div class="row">${A(p.url, 'View on GitHub ↗')}<button class="btn ghost" data-panel="${id}">Details</button></div></div>`; };
 const PANELS = {
-  welcome: () => ({ icon: '🧭', title: "Welcome to Gaushik's World", html: `<p class="lead">Hi, I'm <b>${esc(DATA.me.short)}</b> — ${esc(DATA.me.role.toLowerCase())}.</p><p>${esc(DATA.me.tagline)}</p>${statGrid()}<p>Follow the winding trails across the island. Each building is a section of my portfolio: <b>About</b>, <b>Skills</b>, <b>Projects</b>, <b>Certificates</b> and <b>Contact</b>. Talk to villagers and read signs with <kbd>E</kbd>.</p><div class="row">${A(DATA.me.resume, '📄 Resume')}${A(DATA.me.site, '🌐 Classic portfolio')}</div>` }),
-  help: () => ({ icon: '🎮', title: 'How to play', html: `<ul class="keys"><li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk</li><li><kbd>Mouse</kbd> look around</li><li><kbd>Space</kbd> jump · <kbd>Shift</kbd> sprint</li><li><kbd>E</kbd> or click: talk / read / inspect</li><li><kbd>1</kbd>–<kbd>6</kbd> teleport to a section · <kbd>7</kbd> resume · <kbd>8</kbd> GitHub · <kbd>9</kbd> LinkedIn</li><li><kbd>F</kbd> fly mode (Space up, Shift down) · <kbd>M</kbd> mute</li><li><kbd>E</kbd> on a pedestal: hold the project · on a certificate: zoom in / out · <kbd>Q</kbd> put it away</li><li><kbd>Esc</kbd> pause / close windows</li></ul><p>On a phone: left thumb to move, drag the right side to look, tap the ✋ button to interact.</p>` }),
-  about: () => ({ icon: '🏠', title: 'About me', html: `<p class="lead">${esc(DATA.me.name)}</p><p>${esc(DATA.about)}</p>${statGrid()}<h3>EDUCATION</h3><p>${esc(DATA.me.edu)}</p><p class="muted">📍 ${esc(DATA.me.loc)} · 🏅 ${esc(DATA.me.badge)}</p><h3>FOCUS</h3>${chips(DATA.focus)}` }),
+  welcome: () => ({ icon: '🧭', title: "Welcome to Gaushik's World", html: `<p class="lead">Hi, I'm <b>${esc(DATA.me.short)}</b> — ${esc(DATA.me.role.toLowerCase())}.</p><p>${esc(DATA.me.tagline)}</p>${statGrid()}<p>Follow the winding trails across the island, or just wander: there is a stream, a lookout tower and a campfire to find. Each building is a section of my portfolio: <b>About</b>, <b>Skills</b>, <b>Projects</b>, <b>Certificates</b> and <b>Contact</b>. Talk to villagers and read signs with <kbd>E</kbd>.</p><div class="row">${A(DATA.me.resume, '📄 Resume')}${A(DATA.me.site, '🌐 Classic portfolio')}</div>` }),
+  help: () => ({ icon: '🎮', title: 'How to play', html: `<ul class="keys"><li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk</li><li><kbd>Mouse</kbd> look around</li><li><kbd>Space</kbd> jump · <kbd>Shift</kbd> sprint</li><li><kbd>E</kbd> or click: talk / read / inspect</li><li><kbd>1</kbd>–<kbd>6</kbd> teleport to a section · <kbd>7</kbd> resume · <kbd>8</kbd> GitHub · <kbd>9</kbd> LinkedIn</li><li><kbd>F</kbd> fly mode (Space up, Shift down) · <kbd>M</kbd> mute</li><li>Look at a certificate to see it at once · <kbd>E</kbd> or click pins it · <kbd>,</kbd> <kbd>.</kbd> or the mouse wheel browse · <kbd>Q</kbd> puts it away</li><li><kbd>E</kbd> on a pedestal: hold the project</li><li><kbd>Esc</kbd> pause / close windows</li></ul><p>On a phone: left thumb to move, drag the right side to look, tap the ✋ button to interact.</p>` }),
+  about: () => ({ icon: '🏠', title: 'About me', html: `<div class="two"><img class="portrait" src="assets/photo.jpg" alt="Portrait of ${esc(DATA.me.short)}" onerror="this.parentNode.style.display='block';this.remove()"><div><p class="lead">${esc(DATA.me.name)}</p><p>${esc(DATA.about)}</p></div></div>${statGrid()}<h3>EDUCATION</h3><p>${esc(DATA.me.edu)}</p><p class="muted">📍 ${esc(DATA.me.loc)} · 🏅 ${esc(DATA.me.badge)}</p><h3>FOCUS</h3>${chips(DATA.focus)}` }),
   skills: () => ({ icon: '📚', title: 'Skills library', html: `<h3>LANGUAGES</h3>${chips(DATA.languages)}<h3>TOOLS</h3>${chips(DATA.tools)}<h3>FOCUS AREAS</h3>${chips(DATA.focus)}` }),
   projects: () => ({ icon: '🚀', title: 'Project hall', html: `<p>Walk into the hall, pick any exhibit up from its pedestal and flip through the details.</p><div class="cards">${Object.keys(DATA.projects).map(projCard).join('')}</div>` }),
-  certs: () => ({ icon: '🏆', title: 'Certificate hall', html: `<div class="cards">${DATA.certs.map((c, i) => `<div class="card"><small>${esc(c.org)}</small><h3>${esc(c.title)}</h3><div class="row"><button class="btn" data-panel="cert${i}">View</button>${A(c.pdf, 'PDF ↗', 'ghost')}</div></div>`).join('')}</div><p class="muted" style="margin-top:12px">${esc(DATA.stats[3][0])} certifications in total. These are a few highlights.</p>` }),
   contact: () => ({ icon: '🌀', title: 'Contact portal', html: `<p class="lead">Let's build something together.</p><p>${esc(DATA.me.loc)}</p><div class="links">${A('mailto:' + DATA.me.email, '✉️ ' + esc(DATA.me.email))}${A(DATA.me.github, '🐙 GitHub')}${A(DATA.me.linkedin, '💼 LinkedIn')}${A(DATA.me.resume, '📄 Resume')}${A(DATA.me.site, '🌐 Classic portfolio')}</div>` })
 };
-const PIDS = Object.keys(DATA.projects), CIDS = DATA.certs.map((c, i) => 'cert' + i), nxt = (arr, i, d) => arr[(i + d + arr.length) % arr.length];
+const PIDS = Object.keys(DATA.projects), nxt = (arr, i, d) => arr[(i + d + arr.length) % arr.length];
 const navRow = (a, b, all) => `<div class="row"><button class="btn ghost" data-panel="${a}">◀ Prev</button><button class="btn ghost" data-panel="${b}">Next ▶</button><button class="btn ghost" data-panel="${all}">☰ All</button></div>`;
 PIDS.forEach((id, i) => {
   PANELS[id] = () => { const p = DATA.projects[id]; return { icon: '🧱', title: p.name, html: `<p class="muted">${esc(p.tag)} · ${i + 1} / ${PIDS.length}</p><p>${esc(p.desc)}</p>${p.stack ? chips(p.stack) : ''}<div class="row">${A(p.url, 'View on GitHub ↗')}</div>${navRow(nxt(PIDS, i, -1), nxt(PIDS, i, 1), 'projects')}` }; };
 });
-DATA.certs.forEach((c, i) => {
-  PANELS['cert' + i] = () => ({ icon: '🏅', title: c.title, html: `<p class="muted">${esc(c.org)} · ${i + 1} / ${CIDS.length}</p><img class="cert" src="${esc(c.img)}" alt="${esc(c.title)} certificate" onerror="this.style.display='none'"><div class="row">${A(c.pdf, 'Open PDF ↗')}</div>${navRow(nxt(CIDS, i, -1), nxt(CIDS, i, 1), 'certs')}` });
-});
 const SECOF = { about: 'about', skills: 'skills', projects: 'projects', certs: 'certs', contact: 'contact' };
 Object.keys(DATA.projects).forEach(id => SECOF[id] = 'projects');
-DATA.certs.forEach((c, i) => SECOF['cert' + i] = 'certs');
+SECOF.certs = 'certs'; DATA.certs.forEach((c, i) => SECOF['cert' + i] = 'certs');
 
 const QUEST = [['about', 'About house', '🏠', [46, 91]], ['skills', 'Skills library', '📚', [80, 75]], ['projects', 'Project hall', '🚀', [40, 60]],
   ['certs', 'Certificate hall', '🏆', [88, 44]], ['contact', 'Contact portal', '🌀', [64, 21]]];
@@ -102,14 +98,19 @@ function teleport(name) {
 function act(go) {
   if (go.startsWith('link:')) { window.open(DATA.me[go.slice(5)], '_blank', 'noopener'); sfx.click(); } else teleport(go);
 }
+function showCert(i) { S.held = HELD['cert' + i]; S.inspect = true; mark('certs'); }
+function browseCert(d) {
+  if (!S.held || S.held.pic == null) return;
+  const n = DATA.certs.length; showCert((S.held.pic + d + n) % n); sfx.click();
+}
 function interact() {
   const t = S.target; S.sw = 1;
-  if (t && t.held && t.held.pic != null) {   // certificates: shown right away, no window
+  if (t && t.held && t.held.pic != null) {   // certificates: pinned in front of you right away, no window
     sfx.open(); mark('certs');
     if (S.held === t.held) S.inspect = !S.inspect; else { S.held = t.held; S.inspect = true; }
     return;
   }
-  if (t && t.panel === 'certs') { sfx.open(); mark('certs'); toast('🏆', 'Certificate hall', 'Walk inside and click any frame to inspect it'); return; }
+  if (t && t.panel === 'certs') { sfx.open(); showCert(0); toast('🏆', 'Certificates', 'Browse with , and . or the mouse wheel'); return; }
   if (t) { sfx.open(); if (t.held) toast('✋', 'In your hand', t.held.name); show(t.panel); }
   else if (S.held) { sfx.open(); if (S.held.pic != null) S.inspect = !S.inspect; else show(S.held.panel); }
 }
@@ -117,7 +118,7 @@ function interact() {
 function hit(x, y, z) {
   const x0 = Math.floor(x - RAD), x1 = Math.floor(x + RAD), y0 = Math.floor(y), y1 = Math.floor(y + HGT - .001), z0 = Math.floor(z - RAD), z1 = Math.floor(z + RAD);
   for (let a = x0; a <= x1; a++) for (let b = y0; b <= y1; b++) for (let c = z0; c <= z1; c++) {
-    const t = get(a, b, c); if (t && t !== 31 && t !== 39 && t !== 41) return true;
+    const t = get(a, b, c); if (t && t !== 31 && t !== 39 && t !== 41 && !CROSS[t]) return true;
   }
   return false;
 }
@@ -140,7 +141,7 @@ function ray() {
   let t = 0;
   for (let i = 0; i < 24 && t <= REACH; i++) {
     const b = get(x, y, z);
-    if (b && b !== 39 && b !== 41) { const it = INTER.get(x + ',' + y + ',' + z); if (it) best = { t, panel: it.panel, label: it.label }; break; }
+    if (b && b !== 39 && b !== 41 && !CROSS[b]) { const it = INTER.get(x + ',' + y + ',' + z); if (it) best = { t, panel: it.panel, label: it.label }; break; }
     if (tx < ty && tx < tz) { x += sx; t = tx; tx += ddx; } else if (ty < tz) { y += sy; t = ty; ty += ddy; } else { z += sz; t = tz; tz += ddz; }
   }
   for (const n of NPCS) {
@@ -214,7 +215,9 @@ function frame(now) {
     const a = S.time * .06, cx = 64 + Math.cos(a) * 42, cz = 64 + Math.sin(a) * 42, dx = 64 - cx, dz = 62 - cz;
     CAM.x = cx; CAM.y = 36; CAM.z = cz; CAM.yaw = Math.atan2(-dx, -dz); CAM.pitch = Math.atan2(-22, Math.hypot(dx, dz));
   }
-  draw(CAM, S.started ? { held: S.held, inspect: S.inspect, sw: S.sw, t: S.time } : null, S.time); updateOverlay(dt); if (S.started) { drawMini(); heldTag(); }
+  const tg = S.target, hov = S.started && !S.panel && !S.menu && tg && tg.held && tg.held.pic != null ? tg.held.pic : null;
+  FX.beam = S.started && S.next ? [S.next[3][0] + .5, S.next[3][1] + .5] : null;
+  draw(CAM, S.started ? { held: S.held, inspect: S.inspect, hover: hov, sw: S.sw, t: S.time } : null, S.time); updateOverlay(dt); if (S.started) { drawMini(); heldTag(); }
 }
 
 addEventListener('keydown', e => {
@@ -225,11 +228,14 @@ addEventListener('keydown', e => {
   S.keys[e.code] = true;
   if (e.repeat) return;
   if (e.code === 'KeyE') interact();
+  else if (e.code === 'Comma' || e.code === 'BracketLeft') browseCert(-1);
+  else if (e.code === 'Period' || e.code === 'BracketRight') browseCert(1);
   else if (e.code === 'KeyQ') { if (S.held) { S.held = null; S.inspect = false; toast('📦', 'Put away', 'Back where it belongs'); } }
   else if (e.code === 'KeyF') { S.fly = !S.fly; S.vy = 0; toast(S.fly ? '🕊️' : '🚶', S.fly ? 'Fly mode on' : 'Fly mode off', S.fly ? 'Space up, Shift down' : 'Back on the ground'); }
   else if (e.code === 'KeyM') { S.muted = !S.muted; $('menuMute').textContent = 'Sound: ' + (S.muted ? 'off' : 'on'); }
   else { const m = /^Digit([1-9])$/.exec(e.code); if (m) act(HOT[m[1] - 1][3]); }
 });
+addEventListener('wheel', e => { if (S.started && !S.panel && !S.menu && S.held && S.held.pic != null) browseCert(e.deltaY > 0 ? 1 : -1); }, { passive: true });
 addEventListener('keyup', e => { S.keys[e.code] = false; });
 addEventListener('blur', () => { S.keys = {}; });
 cv.addEventListener('mousedown', e => {
@@ -303,9 +309,9 @@ function initExtras() {
   const c = document.createElement('canvas'); c.id = 'mini'; c.width = c.height = 128; $('hud').appendChild(c); miniCtx = c.getContext('2d');
   miniBg = document.createElement('canvas'); miniBg.width = miniBg.height = 128;
   const g = miniBg.getContext('2d'), im = g.createImageData(128, 128);
-  const COL = { 1: [98, 160, 56], 2: [134, 96, 67], 3: [127, 127, 127], 4: [120, 120, 120], 5: [160, 122, 72], 6: [100, 80, 50], 7: [40, 100, 30], 8: [218, 206, 160], 9: [160, 200, 220], 10: [150, 76, 60], 12: [245, 196, 100], 19: [40, 20, 70], 28: [238, 232, 225], 29: [128, 128, 128], 31: [130, 60, 220], 32: [150, 145, 140], 33: [112, 82, 48], 36: [220, 220, 220], 37: [52, 52, 58], 38: [52, 52, 58], 39: [40, 100, 205] };
+  const COL = { 1: [98, 160, 56], 2: [134, 96, 67], 3: [127, 127, 127], 4: [120, 120, 120], 5: [160, 122, 72], 6: [100, 80, 50], 7: [40, 100, 30], 8: [218, 206, 160], 9: [160, 200, 220], 10: [150, 76, 60], 12: [245, 196, 100], 19: [40, 20, 70], 28: [238, 232, 225], 29: [128, 128, 128], 31: [130, 60, 220], 32: [150, 145, 140], 33: [112, 82, 48], 36: [220, 220, 220], 37: [52, 52, 58], 38: [52, 52, 58], 39: [52, 124, 222], 42: [176, 64, 52], 43: [58, 96, 168], 44: [38, 142, 130], 45: [214, 164, 52], 47: [255, 214, 100], 48: [118, 124, 112], 49: [168, 48, 40], 20: [235, 235, 235], 21: [168, 48, 40], 22: [52, 66, 170], 23: [84, 120, 38], 24: [240, 200, 40], 40: [58, 38, 20] };
   for (let z = 0; z < 128; z++) for (let x = 0; x < 128; x++) {
-    let b = 0, hy = 9; for (let y = H - 1; y >= 0; y--) { const v = get(x, y, z); if (v && v !== 41) { b = v; hy = y; break; } }
+    let b = 0, hy = 9; for (let y = H - 1; y >= 0; y--) { const v = get(x, y, z); if (v && v !== 41 && !CROSS[v]) { b = v; hy = y; break; } }
     const k = COL[b] || [150, 150, 150], o = (z * 128 + x) * 4; const fa = Math.max(.6, Math.min(1.25, .85 + (hy - 9) * .02)); im.data[o] = k[0] * fa; im.data[o + 1] = k[1] * fa; im.data[o + 2] = k[2] * fa; im.data[o + 3] = 255;
   }
   g.putImageData(im, 0, 0);
@@ -318,20 +324,20 @@ function initExtras() {
   });
 }
 function certCanvas(c, img) {
-  const k = document.createElement('canvas'); k.width = 512; k.height = 362; const g = k.getContext('2d');
-  if (img) { g.drawImage(img, 0, 0, 512, 362); return k; }
-  const gr = g.createLinearGradient(0, 0, 512, 362); gr.addColorStop(0, '#fff9e6'); gr.addColorStop(1, '#f1dca8'); g.fillStyle = gr; g.fillRect(0, 0, 512, 362);
-  g.strokeStyle = '#b8860b'; g.lineWidth = 10; g.strokeRect(12, 12, 488, 338); g.lineWidth = 2; g.strokeRect(28, 28, 456, 306);
-  g.textAlign = 'center'; g.fillStyle = '#7a5410'; g.font = 'bold 19px Georgia,serif'; g.fillText('CERTIFICATE OF ACHIEVEMENT', 256, 74);
-  g.fillStyle = '#1d1d1d'; g.font = 'bold 31px Georgia,serif';
+  const k = document.createElement('canvas'); k.width = 1024; k.height = 724; const g = k.getContext('2d');
+  const mat = g.createLinearGradient(0, 0, 0, 724); mat.addColorStop(0, '#fbf4e2'); mat.addColorStop(1, '#eadcb8'); g.fillStyle = mat; g.fillRect(0, 0, 1024, 724);
+  if (img) {
+    const m = 26, bw = 1024 - m * 2, bh = 724 - m * 2, r = Math.min(bw / img.width, bh / img.height), w = img.width * r, h = img.height * r;
+    g.fillStyle = '#fff'; g.fillRect((1024 - w) / 2, (724 - h) / 2, w, h); g.drawImage(img, (1024 - w) / 2, (724 - h) / 2, w, h);
+    return k;
+  }
+  g.strokeStyle = '#b8860b'; g.lineWidth = 14; g.strokeRect(24, 24, 976, 676); g.lineWidth = 3; g.strokeRect(50, 50, 924, 624);
+  g.textAlign = 'center'; g.fillStyle = '#7a5410'; g.font = 'bold 34px Georgia,serif'; g.fillText(c.org.toUpperCase(), 512, 190);
+  g.fillStyle = '#1d1d1d'; g.font = 'bold 60px Georgia,serif';
   const lines = []; let line = '';
-  for (const w of c.title.split(' ')) { const t = line ? line + ' ' + w : w; if (g.measureText(t).width > 400 && line) { lines.push(line); line = w; } else line = t; }
-  lines.push(line); lines.slice(0, 3).forEach((l, i) => g.fillText(l, 256, 128 + i * 38));
-  g.font = 'italic 17px Georgia,serif'; g.fillStyle = '#555'; g.fillText('awarded to', 256, 258);
-  g.font = 'bold 26px Georgia,serif'; g.fillStyle = '#222'; g.fillText(DATA.me.name, 256, 292);
-  g.font = '16px Georgia,serif'; g.fillStyle = '#7a5410'; g.fillText('Issued by ' + c.org, 256, 322);
-  g.beginPath(); g.arc(436, 286, 26, 0, 6.3); g.fillStyle = '#d4a017'; g.fill(); g.strokeStyle = '#8a6508'; g.lineWidth = 3; g.stroke();
-  g.fillStyle = '#fff3c4'; g.font = '28px serif'; g.fillText('★', 436, 296);
+  for (const w of c.title.split(' ')) { const t = line ? line + ' ' + w : w; if (g.measureText(t).width > 800 && line) { lines.push(line); line = w; } else line = t; }
+  lines.push(line); lines.slice(0, 3).forEach((l, i) => g.fillText(l, 512, 300 + i * 76));
+  g.font = 'italic 30px Georgia,serif'; g.fillStyle = '#6b5a36'; g.fillText('Completed by ' + DATA.me.name, 512, 585);
   return k;
 }
 function drawMini() {
@@ -341,7 +347,7 @@ function drawMini() {
   g.beginPath(); g.moveTo(0, -6); g.lineTo(4.5, 4.5); g.lineTo(-4.5, 4.5); g.closePath(); g.fill(); g.stroke(); g.restore();
 }
 function heldTag() {
-  if (S.held && !S.panel && !S.menu) { heldEl.style.display = 'block'; heldEl.textContent = '✋ ' + S.held.name + (S.touch ? ' · tap to put away' : (S.held.pic != null ? ' · E zoom in/out · Q put away' : ' · E inspect · Q put away')); }
+  if (S.held && !S.panel && !S.menu) { heldEl.style.display = 'block'; heldEl.textContent = '✋ ' + S.held.name + (S.touch ? ' · tap to put away' : (S.held.pic != null ? ' · , . browse · E zoom · Q put away' : ' · E inspect · Q put away')); }
   else heldEl.style.display = 'none';
 }
 function setZone(n) {

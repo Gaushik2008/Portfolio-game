@@ -40,24 +40,26 @@ const TN = ['grass_top', 'grass_side', 'dirt', 'stone', 'cobble', 'planks', 'log
   'bookshelf', 'glowstone', 'ore_gold', 'ore_iron', 'ore_diamond', 'ore_redstone', 'ore_coal', 'ore_lapis', 'obsidian', 'w_white', 'w_red',
   'w_blue', 'w_green', 'w_yellow', 'w_orange', 'w_purple', 'w_black', 'quartz', 'stonebrick', 'sandstone', 'portal', 'gravel', 'spruce',
   'spruce_log', 'hay_side', 'hay_top', 'ironblock', 'asphalt', 'lane', 'water', 'skin', 'vface', 'robe', 'robe_g', 'nose', 'pig', 'pigface',
-  'chicken', 'chickface', 'cloud', 'sun', 'robe_p'];
+  'chicken', 'chickface', 'cloud', 'sun', 'robe_p',
+  'shingle_r', 'shingle_b', 'shingle_t', 'shingle_g', 'door', 'lantern', 'mossy', 'flower_r', 'flower_y', 'flower_b', 'flower_w', 'tallgrass',
+  'spark_y', 'spark_p', 'spark_w', 'banner'];
 const T = {}; TN.forEach((n, i) => T[n] = i);
-const PX = new Uint8ClampedArray(128 * 128 * 4);
+const PX = new Uint8ClampedArray(256 * 256 * 4);
 const R = mulberry(7);
 const nz = (c, v) => { const k = (R() - .5) * 2 * v; return [c[0] + k, c[1] + k, c[2] + k]; };
 const mixc = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 function paint(name, fn) {
-  const i = T[name], tx = (i % 8) * 16, ty = (i >> 3) * 16;
+  const i = T[name], tx = (i % 16) * 16, ty = (i >> 4) * 16;
   for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
-    const c = fn(x, y), o = ((ty + y) * 128 + tx + x) * 4;
+    const c = fn(x, y), o = ((ty + y) * 256 + tx + x) * 4;
     PX[o] = c[0]; PX[o + 1] = c[1]; PX[o + 2] = c[2]; PX[o + 3] = c.length > 3 ? c[3] : 255;
   }
 }
 const GREEN = [98, 160, 56], DIRTC = [134, 96, 67];
-paint('grass_top', () => nz(GREEN, 14));
+paint('grass_top', (x, y) => { const k = hash2(x * 5 + 1, y * 3 + 2); const c = k < .18 ? [78, 138, 44] : k > .86 ? [128, 190, 74] : GREEN; return nz(c, 9); });
 paint('dirt', () => nz(DIRTC, 13));
 paint('grass_side', (x, y) => y < 3 + (hash2(x, 7) > .55 ? 1 : 0) ? nz(GREEN, 14) : nz(DIRTC, 13));
-paint('stone', () => nz([127, 127, 127], 11));
+paint('stone', (x, y) => { const k = hash2(x * 3, y * 7 + 9); const base = k < .12 ? 104 : k > .9 ? 148 : 127; return nz([base, base, base + 3], 7); });
 paint('cobble', (x, y) => {
   const o = (y >> 2 & 1) * 2, cx = (x + o) >> 2, cy = y >> 2, base = 95 + hash2(cx, cy) * 55;
   const e = ((x + o) % 4 === 0 || y % 4 === 0) ? -26 : 0, k = base + e + (R() - .5) * 12;
@@ -125,6 +127,55 @@ paint('nose', () => nz([160, 110, 86], 6));
 [['pig', [236, 160, 168]], ['pigface', [236, 160, 168]], ['chicken', [240, 240, 240]], ['chickface', [240, 240, 240]], ['sun', [255, 230, 80]], ['cloud', [255, 255, 255]]]
   .forEach(([n, c]) => paint(n, () => nz(c, 4)));
 
+
+// roofs, doors, lanterns, plants and glow sprites (second pass of the atlas)
+function shingle(name, c) {
+  paint(name, (x, y) => {
+    const row = y >> 2, off = (row & 1) * 4, cx = (x + off) % 8, edge = y % 4 === 3 ? -34 : y % 4 === 0 ? 14 : 0;
+    const side = (cx === 7) ? -18 : 0, k = (hash2(row * 3 + ((x + off) >> 3), 11) - .5) * 26;
+    return [c[0] + edge + side + k, c[1] + edge + side + k, c[2] + edge + side + k];
+  });
+}
+shingle('shingle_r', [176, 64, 52]); shingle('shingle_b', [58, 96, 168]); shingle('shingle_t', [38, 142, 130]); shingle('shingle_g', [214, 164, 52]);
+paint('door', (x, y) => {
+  if (x === 0 || x === 15 || y === 0 || y === 15) return nz([58, 38, 20], 4);
+  if (x >= 11 && x <= 12 && y >= 7 && y <= 8) return [236, 190, 60];
+  const plank = x % 5 === 4 ? -22 : 0; return nz([126 + plank, 88 + plank, 52 + plank * .6], 6);
+});
+paint('lantern', (x, y) => {
+  const bar = x === 0 || x === 15 || y === 0 || y === 15 || x === 7 || x === 8;
+  if (bar) return nz([44, 40, 36], 4);
+  const k = hash2(x >> 1, y >> 1); return k < .3 ? [255, 190, 70] : nz([255, 232, 140], 8);
+});
+paint('mossy', (x, y) => {
+  const o = (y >> 3 & 1) * 4, joint = (y % 8 === 7 || (x + o) % 8 === 7), m = hash2(x >> 1, y >> 1) + (y < 5 ? .12 : 0);
+  if (m > .78) return nz([68, 118, 52], 8);
+  return joint ? nz([80, 80, 80], 5) : nz([124, 126, 122], 9);
+});
+function plant(name, petal, core) {
+  paint(name, (x, y) => {
+    const stem = (x === 7 || x === 8) && y >= 7;
+    const leaf = (y >= 10 && y <= 11 && (x === 5 || x === 6 || x === 9 || x === 10));
+    if (stem || leaf) return nz([58, 128, 40], 10);
+    const d = Math.hypot(x - 7.5, y - 5), cd = Math.hypot(x - 7.5, y - 5);
+    if (cd < 1.2) return core;
+    if (d < 3.6 && !(d > 2.6 && hash2(x, y) < .35)) return nz(petal, 14);
+    return [0, 0, 0, 0];
+  });
+}
+plant('flower_r', [216, 52, 62], [255, 224, 96]); plant('flower_y', [248, 206, 52], [210, 120, 30]);
+plant('flower_b', [92, 128, 238], [255, 255, 255]); plant('flower_w', [246, 246, 240], [250, 200, 70]);
+paint('tallgrass', (x, y) => {
+  const blades = [[3, 7], [5, 10], [7, 12], [9, 9], [11, 11], [13, 6]];
+  for (const [bx, h] of blades) if (Math.abs(x - bx) <= (y > 12 ? 1 : 0) && y >= 15 - h) return nz([84 + (bx * 3) % 30, 158, 52], 12);
+  return [0, 0, 0, 0];
+});
+function glowDot(name, c) {
+  paint(name, (x, y) => { const d = Math.hypot(x - 7.5, y - 7.5) / 8, a = Math.max(0, 1 - d); return [c[0], c[1], c[2], Math.round(255 * a * a)]; });
+}
+glowDot('spark_y', [255, 226, 120]); glowDot('spark_p', [196, 110, 255]); glowDot('spark_w', [255, 255, 255]);
+paint('banner', (x, y) => (y < 2 || y > 13) ? [236, 190, 60] : (x > 5 && x < 10) ? [236, 190, 60] : nz([168, 48, 40], 6));
+
 const BT = [], OPAQ = new Uint8Array(64), FULL = new Uint8Array(64);
 const bt = (id, t, b, s) => { BT[id] = [T[t], T[b == null ? t : b], T[s == null ? t : s]]; OPAQ[id] = 1; };
 bt(1, 'grass_top', 'dirt', 'grass_side'); bt(2, 'dirt'); bt(3, 'stone'); bt(4, 'cobble'); bt(5, 'planks');
@@ -136,6 +187,10 @@ bt(28, 'quartz'); bt(29, 'stonebrick'); bt(30, 'sandstone'); bt(31, 'portal'); O
 bt(32, 'gravel'); bt(33, 'spruce'); bt(34, 'log_top', 'log_top', 'spruce_log'); bt(35, 'hay_top', 'hay_top', 'hay_side');
 bt(36, 'ironblock'); bt(37, 'asphalt'); bt(38, 'lane', 'asphalt', 'asphalt'); bt(39, 'water'); OPAQ[39] = 0;
 bt(40, 'spruce_log'); bt(41, 'cloud'); OPAQ[41] = 0;
+bt(42, 'shingle_r'); bt(43, 'shingle_b'); bt(44, 'shingle_t'); bt(45, 'shingle_g'); bt(46, 'door'); bt(47, 'lantern'); FULL[47] = 1; bt(48, 'mossy');
+bt(49, 'banner');
+const CROSS = new Uint8Array(64);
+[[50, 'flower_r'], [51, 'flower_y'], [52, 'flower_b'], [53, 'flower_w'], [54, 'tallgrass']].forEach(([id, n]) => { bt(id, n); OPAQ[id] = 0; CROSS[id] = 1; });
 
 // ---------------------------------------------------------------- island layout
 const INTER = new Map(), NPCS = [], TAGS = [], HELD = {}, ZONES = [], PICS = [];
@@ -167,20 +222,43 @@ function stampPath(sp) {
     if (Math.hypot(x - px, z - pz) <= 1.8) set(x, 9, z, hash2(x * 3, z * 5) < .12 ? 4 : 32);
   }
 }
-function house(x0, z0, w, d, hgt, wall, floor, roofB, door) {
-  const x1 = x0 + w - 1, z1 = z0 + d - 1;
-  fill(x0, 9, z0, x1, 9, z1, floor);
-  fill(x0, 10, z0, x1, 9 + hgt, z1, wall);
-  fill(x0 + 1, 10, z0 + 1, x1 - 1, 9 + hgt, z1 - 1, 0);
-  for (let k = 0; k <= 3; k++) {
-    const a = x0 - 1 + k, b = z0 - 1 + k, c = x1 + 1 - k, e = z1 + 1 - k;
-    if (a > c || b > e) break;
-    fill(a, 10 + hgt + k, b, c, 10 + hgt + k, e, roofB);
+const LAMPS = [];
+// A timber-framed building with a pitched shingle roof. o = { wall, floor, roof, trim, door: 'e'|'w'|'n'|'s', ridge: 'x'|'z', win, wide, chimney }
+function house(x0, z0, w, d, hgt, o) {
+  const x1 = x0 + w - 1, z1 = z0 + d - 1, top = 9 + hgt;
+  fill(x0, 9, z0, x1, 9, z1, o.floor);
+  fill(x0, 10, z0, x1, top, z1, o.wall);
+  fill(x0 + 1, 10, z0 + 1, x1 - 1, top, z1 - 1, 0);
+  for (const [x, z] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) fill(x, 10, z, x, top, z, o.trim);
+  for (let x = x0; x <= x1; x++) { set(x, top, z0, o.trim); set(x, top, z1, o.trim); }
+  for (let z = z0; z <= z1; z++) { set(x0, top, z, o.trim); set(x1, top, z, o.trim); }
+  for (let x = x0; x <= x1; x++) { set(x, 10, z0, 4); set(x, 10, z1, 4); }
+  for (let z = z0; z <= z1; z++) { set(x0, 10, z, 4); set(x1, 10, z, 4); }
+  if (o.ridge === 'z') for (let k = 0; ; k++) { const a = x0 - 1 + k, b = x1 + 1 - k; if (a > b) break; fill(a, 10 + hgt + k, z0 - 1, b, 10 + hgt + k, z1 + 1, o.roof); }
+  else for (let k = 0; ; k++) { const a = z0 - 1 + k, b = z1 + 1 - k; if (a > b) break; fill(x0 - 1, 10 + hgt + k, a, x1 + 1, 10 + hgt + k, b, o.roof); }
+  const door = o.door || 'e', half = o.wide ? Math.min(4, ((door === 'e' || door === 'w' ? d : w) - 5) >> 1) : 1;
+  const mx = x0 + ((w - 1) >> 1), mz = z0 + ((d - 1) >> 1);
+  const dxs = door === 'e' ? [x1, x1] : door === 'w' ? [x0, x0] : null, dzs = door === 'n' ? [z0, z0] : door === 's' ? [z1, z1] : null;
+  const cx = dxs ? dxs[0] : mx, cz = dzs ? dzs[0] : mz;
+  for (let k = -half; k <= half; k++) {
+    const gx = dxs ? cx : cx + k, gz = dxs ? cz + k : cz;
+    fill(gx, 10, gz, gx, 12, gz, 0);
   }
-  for (const z of [z0 + 2, z1 - 2]) { set(x0, 11, z, 9); set(x1, 11, z, 9); }
-  for (const x of [x0 + 3, x1 - 3]) { set(x, 11, z0, 9); set(x, 11, z1, 9); }
-  const dx = door === 'e' ? x1 : x0, dz = z0 + ((d - 1) >> 1);
-  fill(dx, 10, dz, dx, 11, dz, 0);
+  const post = [dxs ? [cx, cz - half - 1] : [cx - half - 1, cz], dxs ? [cx, cz + half + 1] : [cx + half + 1, cz]];
+  for (const [px, pz] of post) { fill(px, 10, pz, px, 12, pz, o.trim); }
+  for (let k = -half - 1; k <= half + 1; k++) { const gx = dxs ? cx : cx + k, gz = dxs ? cz + k : cz; set(gx, 13, gz, o.trim); }
+  const out = door === 'e' ? [2, 0] : door === 'w' ? [-2, 0] : door === 'n' ? [0, -2] : [0, 2], sd = dxs ? [0, half + 2] : [half + 2, 0];
+  lamp(cx + out[0] + sd[0], cz + out[1] + sd[1]); lamp(cx + out[0] - sd[0], cz + out[1] - sd[1]);
+  if (o.win !== false) {
+    const long = o.ridge === 'z' ? 'z' : 'x';
+    if (long === 'x') for (let x = x0 + 3; x <= x1 - 3; x += 4) for (const z of [z0, z1]) { fill(x, 11, z, x, hgt >= 4 ? 12 : 11, z, 9); set(x - 1, 11, z, o.trim); set(x + 1, 11, z, o.trim); }
+    else for (let z = z0 + 3; z <= z1 - 3; z += 4) for (const x of [x0, x1]) { fill(x, 11, z, x, hgt >= 4 ? 12 : 11, z, 9); set(x, 11, z - 1, o.trim); set(x, 11, z + 1, o.trim); }
+    if (door !== 'e' && door !== 'w') { /* gable ends keep the wall */ }
+  }
+  if (o.chimney) {
+    const [qx, qz] = o.chimney, k = Math.max(0, Math.min(qz - (z0 - 1), z1 + 1 - qz));
+    fill(qx, 10 + hgt, qz, qx, 10 + hgt + k + 3, qz, 10); set(qx, 10 + hgt + k + 4, qz, 4);
+  }
 }
 // halls grow with the number of items: projects get pedestals, certificates hang in frames on the walls
 function hallDims(side, ax, zc, n, pr) {
@@ -189,7 +267,7 @@ function hallDims(side, ax, zc, n, pr) {
 }
 function hall(side, zc, items, pr, name, sec, d) {
   const { x0, x1, z0, z1 } = d;
-  house(x0, z0, x1 - x0 + 1, 11, 5, pr ? 29 : 28, pr ? 33 : 28, pr ? 4 : 29, side === 'w' ? 'e' : 'w');
+  house(x0, z0, x1 - x0 + 1, 11, 5, pr ? { wall: 33, floor: 33, roof: 44, trim: 34, door: 'e', ridge: 'x', wide: 1, win: true } : { wall: 28, floor: 28, roof: 45, trim: 36, door: 'w', ridge: 'x', wide: 1, win: false });
   fill(x0 + 1, 9, zc, x1 - 1, 9, zc, pr ? 21 : 22);
   for (let x = x0 + 3; x <= x1 - 3; x += 4) set(x, 14, zc, 12);
   ZONES.push({ sec, name, x0, x1, z0, z1 });
@@ -205,7 +283,8 @@ function hall(side, zc, items, pr, name, sec, d) {
       tag(x + .5, 12.9, z + .5, it.label.length > 24 ? it.label.slice(0, 23) + '…' : it.label, 12);
     } else {
       const cx = side === 'w' ? x1 - 5 - row * 6 : x0 + 5 + row * 6, wz = north ? z0 : z1, zr = north ? z0 + 1 : z1 - 1;
-      const held = { pic: it.idx, name: it.label, panel: it.panel }, lab = 'Inspect ' + it.label;
+      const held = { pic: it.idx, name: it.label, panel: it.panel }, lab = 'View ' + it.label;
+      HELD[it.panel] = held;
       for (let x = cx - 2; x <= cx + 2; x++) for (let y = 10; y <= 13; y++) {
         const hole = x >= cx - 1 && x <= cx + 1 && y >= 11 && y <= 12;
         if (!hole) { set(x, y, zr, 33); reg(x, y, zr, it.panel, lab, held); } else reg(x, y, wz, it.panel, lab, held);
@@ -215,7 +294,7 @@ function hall(side, zc, items, pr, name, sec, d) {
     }
   });
 }
-function lamp(x, z) { fill(x, 10, z, x, 12, z, 40); set(x, 13, z, 12); set(x, 14, z, 12); }
+function lamp(x, z) { fill(x, 10, z, x, 12, z, 40); set(x, 13, z, 47); set(x, 14, z, 47); LAMPS.push([x, z]); }
 function tree(x, z, gy, sp) {
   const h = sp ? 6 + (hash2(x, z + 9) * 3 | 0) : 4 + (hash2(x, z + 9) * 2 | 0);
   fill(x, gy + 1, z, x, gy + h, z, sp ? 34 : 6);
@@ -256,65 +335,142 @@ function terrain(rects, spts) {
   return { HM, DD };
 }
 
+function garden(x0, z0, x1, z1, m, dens) {   // flowers and grass tufts around a building
+  for (let z = z0 - m; z <= z1 + m; z++) for (let x = x0 - m; x <= x1 + m; x++) {
+    if (x >= x0 - 1 && x <= x1 + 1 && z >= z0 - 1 && z <= z1 + 1) continue;
+    if (get(x, 9, z) !== 1 || get(x, 10, z) !== 0) continue;
+    const r = hash2(x * 9 + 3, z * 7 + 1);
+    if (r < dens) set(x, 10, z, 50 + ((hash2(x, z * 3) * 4) | 0)); else if (r < dens * 1.8) set(x, 10, z, 54);
+  }
+}
+function carveStream(HM) {   // a winding stream east of the plaza; the trail crosses it on a plank bridge
+  const cells = new Set();
+  for (let z = 88; z <= 112; z++) {
+    const cx = 86 + 2.2 * Math.sin(z * .21), wd = z < 91 || z > 109 ? 3.3 : 2.1;
+    for (let dz = -3; dz <= 3; dz++) for (let dx = -4; dx <= 4; dx++) {
+      const x = Math.round(cx) + dx, zz = z + dz, d = Math.hypot(x - cx, dz);
+      if (d <= wd) {
+        const h = HM[x + zz * W];
+        for (let y = 10; y <= h; y++) set(x, y, zz, 0);
+        set(x, 9, zz, 39); set(x, 8, zz, 39); set(x, 7, zz, 2); cells.add(x + ',' + zz);
+      } else if (d <= wd + 1.4 && get(x, HM[x + zz * W], zz) === 1) set(x, HM[x + zz * W], zz, 8);
+    }
+  }
+  let xmin = 999, xmax = -1;
+  for (const c of cells) { const [x, z] = c.split(',').map(Number); if (z >= 101 && z <= 105) { set(x, 9, z, 5); xmin = Math.min(xmin, x); xmax = Math.max(xmax, x); } }
+  for (let x = xmin - 1; x <= xmax + 1; x++) for (const z of [100, 106]) { set(x, 10, z, 33); if ((x - xmin) % 3 === 0) set(x, 11, z, 40); }
+  for (const z of [100, 106]) { set(xmin - 1, 12, z, 47); set(xmax + 1, 12, z, 47); set(xmin - 1, 11, z, 40); set(xmax + 1, 11, z, 40); }
+}
+function tower(cx, cz) {   // lookout landmark: tapering stone tower with a lantern crown and a banner
+  for (let y = 10; y <= 24; y++) {
+    const r = y < 18 ? 2 : 1;
+    fill(cx - r, y, cz - r, cx + r, y, cz + r, y % 6 === 5 ? 29 : 48);
+  }
+  fill(cx - 3, 25, cz - 3, cx + 3, 25, cz + 3, 36); fill(cx - 2, 26, cz - 2, cx + 2, 26, cz + 2, 0);
+  for (let k = -3; k <= 3; k++) for (const [a, b] of [[k, -3], [k, 3], [-3, k], [3, k]]) if ((k & 1) === 0) set(cx + a, 26, cz + b, 29);
+  fill(cx, 26, cz, cx, 31, cz, 40); set(cx, 32, cz, 47);
+  for (let y = 28; y <= 31; y++) { set(cx + 1, y, cz, 49); set(cx + 2, y, cz, 49); }
+  for (const [a, b] of [[-3, -3], [3, -3], [-3, 3], [3, 3]]) { fill(cx + a, 26, cz + b, cx + a, 28, cz + b, 40); set(cx + a, 29, cz + b, 47); }
+  fill(cx - 1, 10, cz + 3, cx + 1, 10, cz + 3, 29);
+}
+
 function buildWorld() {
   const PB = ['w_yellow', 'w_orange', 'w_blue', 'w_purple', 'w_green', 'w_red', 'ore_diamond', 'glowstone'];
   const pItems = Object.keys(DATA.projects).map((id, i) => ({ panel: id, label: DATA.projects[id].name, bn: DATA.projects[id].block || PB[i % PB.length] }));
   const cItems = DATA.certs.map((c, i) => ({ panel: 'cert' + i, label: c.title, idx: i }));
   const hp = hallDims('w', 48, 60, pItems.length, true), hc = hallDims('e', 80, 44, cItems.length, false);
-  const rects = [{ x0: 58, x1: 70, z0: 100, z1: 112 }, { x0: 40, x1: 52, z0: 86, z1: 96 }, { x0: 74, x1: 86, z0: 70, z1: 80 }, hp, hc, { x0: 58, x1: 70, z0: 16, z1: 26 }];
-  const trunk = spline([[64, 101], [62, 94], [66, 87], [63, 79], [60, 71], [64, 63], [69, 55], [67, 46], [62, 38], [65, 30], [64, 24]], .6);
-  const paths = [trunk, spline([[62, 94], [58, 92], [54, 91]], .6), spline([[63, 79], [68, 77], [72, 75]], .6), spline([[60, 71], [55, 66], [50, 60]], .6), spline([[69, 55], [74, 50], [78, 44]], .6)];
+  const rects = [{ x0: 58, x1: 70, z0: 100, z1: 112 }, { x0: 40, x1: 52, z0: 86, z1: 96 }, { x0: 74, x1: 86, z0: 70, z1: 80 }, hp, hc, { x0: 58, x1: 70, z0: 16, z1: 26 },
+    { x0: 88, x1: 96, z0: 27, z1: 35 }, { x0: 95, x1: 106, z0: 91, z1: 101 }];
+  const trunk = spline([[64, 101], [61, 94], [67, 88], [64, 80], [58, 73], [63, 65], [70, 57], [67, 48], [61, 40], [66, 32], [64, 24]], .6);
+  const paths = [trunk,
+    spline([[61, 94], [57, 92], [54, 91]], .6),                                   // about
+    spline([[64, 80], [69, 77], [72, 75]], .6),                                   // skills
+    spline([[58, 73], [54, 67], [50, 60]], .6),                                   // projects
+    spline([[70, 57], [75, 50], [78, 44]], .6),                                   // certificates
+    spline([[62, 91], [57, 84], [52, 77], [54, 67]], .6),                         // loop: about -> projects
+    spline([[66, 32], [76, 35], [84, 32], [90, 31]], .6),                         // lookout
+    spline([[70, 104], [77, 103], [84, 103], [91, 100], [99, 96]], .6)];          // stream bridge and campfire
   const { HM, DD } = terrain(rects, paths.flat());
   paths.forEach(stampPath);
+  carveStream(HM);
   let acc = 0, side = 1;
   for (let i = 1; i < trunk.length; i++) {
     const dx = trunk[i][0] - trunk[i - 1][0], dz = trunk[i][1] - trunk[i - 1][1], l = Math.hypot(dx, dz) || 1; acc += l;
-    if (acc > 10) { acc = 0; lamp(Math.round(trunk[i][0] - dz / l * side * 3), Math.round(trunk[i][1] + dx / l * side * 3)); side = -side; }
+    if (acc > 11) { acc = 0; lamp(Math.round(trunk[i][0] - dz / l * side * 3), Math.round(trunk[i][1] + dx / l * side * 3)); side = -side; }
   }
+  // spawn plaza with a fountain
   fill(58, 9, 100, 70, 9, 112, 29); fill(59, 9, 101, 69, 9, 111, 4);
+  for (let k = 59; k <= 69; k++) { set(k, 9, 106, 36); }
+  for (let k = 101; k <= 111; k++) { set(64, 9, k, 36); }
+  fill(63, 10, 109, 65, 10, 111, 28); set(64, 10, 110, 39); fill(64, 11, 110, 64, 12, 110, 28); set(64, 13, 110, 47);
   [[59, 101], [69, 101], [59, 111], [69, 111]].forEach(([x, z]) => lamp(x, z));
+  garden(58, 100, 70, 112, 2, .25);
 
   sign(60, 103, 'welcome', 'Read the welcome sign', 'START');
   sign(58, 96, 'about', 'Read the About sign', 'ABOUT');
   sign(68, 83, 'skills', 'Read the Skills sign', 'SKILLS');
-  sign(57, 70, 'projects', 'Read the Projects sign', 'PROJECTS');
-  sign(71, 52, 'certs', 'Read the Certificates sign', 'CERTIFICATES');
-  sign(60, 24, 'contact', 'Read the Contact sign', 'CONTACT');
+  sign(56, 71, 'projects', 'Read the Projects sign', 'PROJECTS');
+  sign(72, 52, 'certs', 'Read the Certificates sign', 'CERTIFICATES');
+  sign(60, 25, 'contact', 'Read the Contact sign', 'CONTACT');
 
-  house(40, 86, 13, 11, 4, 5, 33, 10, 'e');
+  // About: a cosy cottage with a brick chimney
+  house(40, 86, 13, 11, 4, { wall: 5, floor: 33, roof: 42, trim: 6, door: 'e', ridge: 'x', chimney: [44, 88] });
   fill(41, 10, 87, 42, 10, 87, 20); fill(41, 10, 88, 42, 10, 89, 21);
-  fill(44, 10, 87, 47, 11, 87, 11); fill(49, 10, 94, 50, 10, 94, 5); set(46, 13, 91, 12);
+  fill(44, 10, 90, 47, 10, 90, 11); fill(49, 10, 94, 50, 10, 94, 5); set(46, 13, 91, 47);
+  fill(44, 10, 87, 44, 10, 87, 10); set(44, 11, 87, 12);
   ZONES.push({ sec: 'about', name: 'About house', x0: 40, x1: 52, z0: 86, z1: 96 });
+  garden(40, 86, 52, 96, 3, .3);
 
-  house(74, 70, 13, 11, 4, 29, 5, 4, 'w');
-  fill(75, 10, 71, 85, 11, 71, 11); fill(85, 10, 72, 85, 11, 79, 11); fill(75, 10, 79, 79, 11, 79, 11);
-  set(82, 10, 75, 19); set(82, 11, 75, 15); set(80, 13, 75, 12);
+  // Skills: a mossy stone library with a blue roof
+  house(74, 70, 13, 11, 4, { wall: 48, floor: 5, roof: 43, trim: 34, door: 'w', ridge: 'x', win: false });
+  fill(75, 10, 71, 85, 11, 71, 11); fill(85, 10, 72, 85, 11, 79, 11); fill(75, 10, 79, 79, 11, 79, 11); fill(81, 10, 79, 85, 11, 79, 11);
+  set(82, 10, 75, 19); set(82, 11, 75, 15); set(80, 13, 75, 47); set(78, 13, 75, 47);
   ZONES.push({ sec: 'skills', name: 'Skills library', x0: 74, x1: 86, z0: 70, z1: 80 });
+  garden(74, 70, 86, 80, 3, .22);
 
   hall('w', 60, pItems, true, 'Project hall', 'projects', hp);
   hall('e', 44, cItems, false, 'Certificate hall', 'certs', hc);
+  garden(hp.x0, hp.z0, hp.x1, hp.z1, 3, .2); garden(hc.x0, hc.z0, hc.x1, hc.z1, 3, .22);
 
+  // Contact: portal on a stone terrace
+  fill(58, 9, 16, 70, 9, 24, 29); fill(59, 9, 17, 69, 9, 23, 4);
   fill(62, 9, 20, 66, 13, 20, 19); fill(63, 10, 20, 65, 12, 20, 31);
-  fill(61, 10, 20, 61, 12, 20, 12); fill(67, 10, 20, 67, 12, 20, 12);
+  fill(61, 10, 20, 61, 12, 20, 47); fill(67, 10, 20, 67, 12, 20, 47);
   for (let y = 9; y <= 13; y++) for (let x = 62; x <= 66; x++) reg(x, y, 20, 'contact', 'Step into the Contact portal');
   tag(64.5, 15, 20.5, 'CONTACT');
+  [[59, 17], [69, 17], [59, 23], [69, 23]].forEach(([x, z]) => lamp(x, z));
+  garden(58, 16, 70, 24, 2, .25);
+
+  // Lookout tower and campfire clearing
+  tower(92, 31);
+  tag(92.5, 34, 31.5, 'LOOKOUT', 50);
+  fill(99, 10, 96, 99, 10, 96, 40); set(99, 11, 96, 47);
+  for (const [a, b] of [[-2, 0], [2, 0], [0, -2], [0, 2]]) { set(99 + a, 10, 96 + b, 33); set(99 + a, 9, 96 + b, 33); }
+  for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) set(99 + a, 9, 96 + b, 4);
+  tag(99.5, 13.2, 96.5, 'CAMPFIRE', 24); LAMPS.push([99, 96]);
+  garden(95, 91, 106, 101, 2, .3);
 
   npc(60.5, 104.5, 'welcome', 'Talk to the guide', 'robe_g', Math.PI / 2);
   npc(46.5, 91.5, 'about', 'Talk to the villager (About)', 'robe', Math.PI / 2);
   npc(80.5, 75.5, 'skills', 'Talk to the librarian (Skills)', 'robe_p', -Math.PI / 2);
   npc(46.5, 62.5, 'projects', 'Talk to the curator (Projects)', 'robe_g', Math.PI / 2);
-  npc(81.5, 47.5, 'certs', 'Talk to the curator (Certificates)', 'robe', -Math.PI / 2);
+  npc(83.5, 46.5, 'certs', 'Talk to the curator (Certificates)', 'robe', -Math.PI / 2);
   npc(60.5, 27.5, 'contact', 'Talk to the portal keeper (Contact)', 'robe_p', Math.PI / 2);
 
+  // trees, boulders, meadow flowers and tall grass
   for (let z = 3; z < D - 3; z++) for (let x = 3; x < W - 3; x++) {
     const i = x + z * W, h = HM[i];
-    if (DD[i] < 4 || get(x, h, z) !== 1) continue;
+    if (get(x, h, z) !== 1 || get(x, h + 1, z) !== 0) continue;
     const f = vnoise(x * .08 + 50, z * .08 + 20), dens = .004 + (f > .55 ? (f - .55) * .35 : 0), r = hash2(x * 7, z * 13);
     if (DD[i] > 5 && r < dens) tree(x, z, h, h >= 15);
     else if (DD[i] > 5 && hash2(x * 5 + 1, z * 11) < .0016) {
       for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) set(x + dx, h + 1, z + dz, hash2(x + dx, z + dz) < .4 ? 4 : 3);
       set(x, h + 2, z, 3);
-    } else if (hash2(x * 3, z * 17) < .02) set(x, h, z, [20, 24, 21, 22][(hash2(x, z) * 4) | 0]);
+    } else if (DD[i] > 1.5) {
+      const m = vnoise(x * .16 + 3, z * .16 + 9), q = hash2(x * 3, z * 17);
+      if (m > .6 && q < .5) set(x, h + 1, z, 50 + ((hash2(x, z) * 4) | 0));
+      else if (q < .09) set(x, h + 1, z, 54);
+    }
   }
   for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) if (vnoise(x * .07, z * .07) > .6) {
     set(x, 40, z, 41); if (vnoise(x * .07 + 9, z * .07) > .45) set(x, 41, z, 41);

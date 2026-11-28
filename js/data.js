@@ -50,11 +50,11 @@ const DATA = {
   },
   // Add as many certificates as you like: a pedestal is built in the Certificate Hall for each one (optional block: 'ore_gold' etc.).
   certs: [
-    { org: 'Infosys Springboard', title: 'Python Programming', img: 'assets/certs/python.jpg', pdf: 'assets/certs/python.pdf' },
-    { org: 'IBM', title: 'Getting Started with Artificial Intelligence', img: 'assets/certs/ibm.jpg', pdf: 'assets/certs/ibm.pdf' },
-    { org: 'HackerRank', title: 'Java (Basic)', img: 'assets/certs/java.jpg', pdf: 'assets/certs/java.pdf' },
-    { org: 'Unstop', title: 'GitHub Workflow Mastery', img: 'assets/certs/git.jpg', pdf: 'assets/certs/git.pdf' },
-    { org: 'MathWorks', title: 'Fundamentals of Deep Learning', img: 'assets/certs/dl.jpg', pdf: 'assets/certs/dl.pdf' },
-    { org: 'MathWorks', title: 'Foundations of Machine Learning', img: 'assets/certs/ml.jpg', pdf: 'assets/certs/ml.pdf' }
+    { org: 'Infosys Springboard', title: 'Python Programming', img: 'assets/certs/python.jpg' },
+    { org: 'IBM', title: 'Getting Started with Artificial Intelligence', img: 'assets/certs/ibm.jpg' },
+    { org: 'HackerRank', title: 'Java (Basic)', img: 'assets/certs/java.jpg' },
+    { org: 'Unstop', title: 'GitHub Workflow Mastery', img: 'assets/certs/git.jpg' },
+    { org: 'MathWorks', title: 'Fundamentals of Deep Learning', img: 'assets/certs/dl.jpg' },
+    { org: 'MathWorks', title: 'Foundations of Machine Learning', img: 'assets/certs/ml.jpg' }
   ]
 };

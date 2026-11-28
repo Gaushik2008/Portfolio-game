@@ -20,14 +20,17 @@ out vec2 v_uv; out float v_l; out float v_d;
 void main(){ gl_Position=u_mvp*vec4(a_pos,1.0); v_uv=a_uv; v_l=a_l; v_d=length(a_pos-u_cam); }`;
 const FS = `#version 300 es
 precision mediump float;
-uniform sampler2D u_tex; uniform vec3 u_fog; uniform vec2 u_fr; uniform float u_tint; uniform float u_time;
+uniform sampler2D u_tex; uniform vec3 u_fog; uniform vec2 u_fr; uniform float u_tint; uniform float u_time; uniform float u_fx;
 in vec2 v_uv; in float v_l; in float v_d; out vec4 o;
 void main(){
   float w=step(1.5,v_l); float l=v_l-2.0*w;
   vec2 uv=v_uv+w*0.004*vec2(sin(u_time*1.5+v_uv.y*90.0),cos(u_time*1.3+v_uv.x*90.0));
-  vec4 c=texture(u_tex,uv); if(c.a<0.5) discard;
+  vec4 c=texture(u_tex,uv);
+  if(u_fx>0.5){ float f2=clamp((v_d-u_fr.x)/(u_fr.y-u_fr.x),0.0,1.0); o=vec4(c.rgb*l*(1.0-f2),c.a*(1.0-f2)); return; }
+  if(c.a<0.5) discard;
   vec3 col=c.rgb*l*(1.0+w*0.12*sin(u_time*2.0+v_uv.x*120.0));
-  col*=vec3(1.12,1.06,0.97); col=pow(col,vec3(0.9));
+  float sun=smoothstep(0.45,1.0,l); col*=mix(vec3(0.80,0.90,1.12),vec3(1.16,1.08,0.94),sun);
+  float g=dot(col,vec3(0.30,0.59,0.11)); col=mix(vec3(g),col,1.16); col=pow(col,vec3(0.92));
   col=mix(col,col*vec3(1.04,1.0,0.94),u_tint);
   float f=clamp((v_d-u_fr.x)/(u_fr.y-u_fr.x),0.0,1.0); f=f*f*(3.0-2.0*f);
   o=vec4(mix(col,u_fog,f),1.0); }`;
@@ -40,10 +43,11 @@ uniform vec3 u_f; uniform vec3 u_r; uniform vec3 u_u; uniform vec2 u_tan; unifor
 in vec2 v_p; out vec4 o;
 void main(){
   vec3 d=normalize(u_f+u_r*v_p.x*u_tan.x+u_u*v_p.y*u_tan.y);
-  float t=clamp(d.y*1.5+0.05,0.0,1.0);
-  vec3 col=mix(vec3(0.80,0.91,1.0),vec3(0.20,0.50,0.93),pow(t,0.6));
+  float t=clamp(d.y*1.6+0.04,0.0,1.0);
+  vec3 col=mix(vec3(0.86,0.93,1.0),vec3(0.13,0.40,0.88),pow(t,0.55));
   float s=max(dot(d,normalize(u_sun)),0.0);
-  col+=vec3(1.0,0.82,0.5)*pow(s,5.0)*0.28+vec3(1.0,0.96,0.82)*pow(s,260.0)*1.6;
+  col+=vec3(1.0,0.78,0.44)*pow(s,4.0)*0.30*(1.0-t*0.6)+vec3(1.0,0.95,0.80)*pow(s,300.0)*1.8;
+  col=mix(col,vec3(1.0,0.90,0.74),exp(-abs(d.y)*9.0)*0.35);
   o=vec4(col,1.0); }`;
 function shader(t, s) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; }
 function program(v, f) {
@@ -55,17 +59,64 @@ function initGL() {
   prog = program(VS, FS); sprog = program(SVS, SFS);
   for (const n of ['u_f', 'u_r', 'u_u', 'u_tan', 'u_sun']) SU[n] = gl.getUniformLocation(sprog, n);
   gl.useProgram(prog);
-  for (const n of ['u_mvp', 'u_cam', 'u_tex', 'u_fog', 'u_fr', 'u_tint', 'u_time']) U[n] = gl.getUniformLocation(prog, n);
+  for (const n of ['u_mvp', 'u_cam', 'u_tex', 'u_fog', 'u_fr', 'u_tint', 'u_time', 'u_fx']) U[n] = gl.getUniformLocation(prog, n);
   gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
   gl.clearColor(FOG[0], FOG[1], FOG[2], 1);
   gl.uniform1i(U.u_tex, 0); gl.uniform3fv(U.u_fog, FOG);
   atlasTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, atlasTex);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 128, 128, 0, gl.RGBA, gl.UNSIGNED_BYTE, PX);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 256, 0, gl.RGBA, gl.UNSIGNED_BYTE, PX);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   dynBuf = gl.createBuffer(); dynVAO = gl.createVertexArray(); gl.bindVertexArray(dynVAO); gl.bindBuffer(gl.ARRAY_BUFFER, dynBuf); attribs();
+  initFX();
 }
-let atlasTex, dynBuf, dynVAO;
+let atlasTex, dynBuf, dynVAO, beamTex, goldTex;
+const FX = { beam: null };
+function initFX() {
+  const mk = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; };
+  beamTex = mk(32, 256, (g, w, h) => {
+    const v = g.createLinearGradient(0, 0, 0, h); v.addColorStop(0, 'rgba(255,224,120,0)'); v.addColorStop(.55, 'rgba(255,214,100,.45)'); v.addColorStop(1, 'rgba(255,240,170,.95)');
+    g.fillStyle = v; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'destination-in';
+    const hz = g.createLinearGradient(0, 0, w, 0); hz.addColorStop(0, 'rgba(0,0,0,0)'); hz.addColorStop(.5, 'rgba(0,0,0,1)'); hz.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = hz; g.fillRect(0, 0, w, h);
+  });
+  goldTex = mk(4, 4, g => { g.fillStyle = '#d9a52a'; g.fillRect(0, 0, 4, 4); });
+  gl.bindTexture(gl.TEXTURE_2D, atlasTex);
+}
+const h01 = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
+function tileUV(name) { const t = T[name], u0 = (t & 15) * TS + EPS, v0 = (t >> 4) * TS + EPS, us = TS - 2 * EPS; return [[u0, v0 + us], [u0 + us, v0 + us], [u0 + us, v0], [u0, v0]]; }
+function drawFX(cam, t) {
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.depthMask(false); gl.disable(gl.CULL_FACE); gl.uniform1f(U.u_fx, 1);
+  const s = Math.sin(cam.yaw), c = Math.cos(cam.yaw), rx = c, rz = -s;
+  if (FX.beam) {
+    gl.uniform2f(U.u_fr, 90, 260);
+    const [bx, bz] = FX.beam, w = .85, y0 = 9, y1 = 62, pulse = .85 + .2 * Math.sin(t * 2.2);
+    for (const [ax, az] of [[1, 0], [0, 1]]) texQuad(beamTex, [[bx - ax * w, y0, bz - az * w], [bx + ax * w, y0, bz + az * w], [bx + ax * w, y1, bz + az * w], [bx - ax * w, y1, bz - az * w]], pulse);
+  }
+  gl.bindTexture(gl.TEXTURE_2D, atlasTex); gl.uniform2f(U.u_fr, 30, 64);
+  const o = [], quad = (x, y, z, sz, uv, l) => {
+    const P = [[x - rx * sz, y - sz, z - rz * sz], [x + rx * sz, y - sz, z + rz * sz], [x + rx * sz, y + sz, z + rz * sz], [x - rx * sz, y + sz, z - rz * sz]];
+    pushTri(o, P, uv, [l, l, l, l], 0, 1, 2); pushTri(o, P, uv, [l, l, l, l], 0, 2, 3);
+  };
+  const uvY = tileUV('spark_y'), uvP = tileUV('spark_p'), uvW = tileUV('spark_w');
+  for (let i = 0; i < 44; i++) {   // fireflies drifting around the player
+    const a = h01(i, 1), b = h01(i, 2), d = h01(i, 3);
+    const x = cam.x + (a - .5) * 46 + Math.sin(t * .35 + i) * 2.2, z = cam.z + (b - .5) * 46 + Math.cos(t * .3 + i * 1.7) * 2.2;
+    const ty = get(Math.floor(x), 20, Math.floor(z)) ? 20 : 9;
+    let gy = 9; for (let y = 30; y > 4; y--) { const q = get(Math.floor(x), y, Math.floor(z)); if (q && q !== 41 && q !== 39 && !CROSS[q]) { gy = y; break; } }
+    quad(x, gy + 1.6 + d * 2.4 + Math.sin(t * .8 + i * 2) * .5, z, .07 + d * .04, uvY, Math.max(0, .15 + 1.1 * (.5 + .5 * Math.sin(t * 1.9 + i * 3.1))));
+  }
+  if (Math.hypot(cam.x - 64, cam.z - 20) < 70) for (let i = 0; i < 18; i++) {   // contact portal sparks
+    const k = (t * .45 + i / 18) % 1;
+    quad(64.5 + Math.sin(i * 7 + t * 1.3) * 1.1, 10 + k * 5.5, 20.5 + Math.cos(i * 5 + t) * .5, .1, i % 3 ? uvP : uvW, 1 - k * .8);
+  }
+  for (const L of LAMPS) {   // soft glow around every lantern post
+    if (Math.hypot(L[0] - cam.x, L[1] - cam.z) > 48) continue;
+    quad(L[0] + .5, 14.1, L[1] + .5, 1.15 + .08 * Math.sin(t * 3 + L[0]), uvY, .32);
+  }
+  if (o.length) flush(o);
+  gl.disable(gl.BLEND); gl.depthMask(true); gl.enable(gl.CULL_FACE); gl.uniform1f(U.u_fx, 0); gl.uniform2f(U.u_fr, 55, 120);
+  gl.bindTexture(gl.TEXTURE_2D, atlasTex);
+}
 function attribs() {
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0);
   gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 24, 12);
@@ -92,7 +143,7 @@ const FD = [
   { n: [0, -1, 0], c: [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]], sh: .5, t: 1 }
 ];
 const UVC = [[0, 1], [1, 1], [1, 0], [0, 0]];
-const TS = 1 / 8, EPS = .0004;
+const TS = 1 / 16, EPS = .0003;
 const op = (x, y, z) => OPAQ[get(x, y, z)];
 function pushTri(o, p, uv, ls, a, b, c) {
   for (const i of [a, b, c]) o.push(p[i][0], p[i][1], p[i][2], uv[i][0], uv[i][1], ls[i]);
@@ -105,10 +156,19 @@ function meshChunk(cx, cz) {
   const o = [], x0 = cx * 16, z0 = cz * 16;
   for (let y = 0; y < H; y++) for (let z = z0; z < z0 + 16; z++) for (let x = x0; x < x0 + 16; x++) {
     const b = world[idx(x, y, z)]; if (!b) continue;
+    if (CROSS[b]) {   // flowers and tall grass: two crossed quads, visible from both sides
+      const tile = BT[b][0], u0 = (tile & 15) * TS + EPS, v0 = (tile >> 4) * TS + EPS, us = TS - 2 * EPS, hh = b === 54 ? .85 : .75;
+      const uv = [[u0, v0 + us], [u0 + us, v0 + us], [u0 + us, v0], [u0, v0]], L = [1, 1, 1, 1];
+      for (const [ax, az, bx, bz] of [[.12, .12, .88, .88], [.88, .12, .12, .88]]) {
+        const p = [[x + ax, y, z + az], [x + bx, y, z + bz], [x + bx, y + hh, z + bz], [x + ax, y + hh, z + az]];
+        pushQuad(o, p, uv, L); pushQuad(o, [p[1], p[0], p[3], p[2]], [uv[1], uv[0], uv[3], uv[2]], L);
+      }
+      continue;
+    }
     for (let f = 0; f < 6; f++) {
       const F = FD[f], n = F.n, nb = get(x + n[0], y + n[1], z + n[2]);
       if (nb && (OPAQ[nb] || nb === b)) continue;
-      const tile = BT[b][F.t], u0 = (tile & 7) * TS + EPS, v0 = (tile >> 3) * TS + EPS, us = TS - 2 * EPS;
+      const tile = BT[b][F.t], u0 = (tile & 15) * TS + EPS, v0 = (tile >> 4) * TS + EPS, us = TS - 2 * EPS;
       const t1 = n[0] ? 1 : 0, t2 = n[2] ? 1 : 2;
       const p = [], uv = [], ls = [];
       for (let i = 0; i < 4; i++) {
@@ -156,7 +216,7 @@ function flush(o) {
 function box(o, cx, cy, cz, sx, sy, sz, ang, tiles) {
   const cs = Math.cos(ang), sn = Math.sin(ang);
   for (let f = 0; f < 6; f++) {
-    const F = FD[f], tile = tiles[f], u0 = (tile & 7) * TS + EPS, v0 = (tile >> 3) * TS + EPS, us = TS - 2 * EPS;
+    const F = FD[f], tile = tiles[f], u0 = (tile & 15) * TS + EPS, v0 = (tile >> 4) * TS + EPS, us = TS - 2 * EPS;
     const p = [], uv = [], ls = [];
     for (let i = 0; i < 4; i++) {
       const c = F.c[i], lx = (c[0] - .5) * sx, ly = (c[1] - .5) * sy, lz = (c[2] - .5) * sz;
@@ -211,12 +271,16 @@ function drawHeld(cam, h) {
     box(o, p[0], p[1], p[2], .26, .26, .26, a2, q);
   }
   flush(o);
-  if (hl && hl.pic != null && certTex[hl.pic]) {
-    const big = h.inspect, cc = big ? at(.8, 0, 0) : at(.55, .24, -.18 + bob), hw = big ? .42 : .16, hh = big ? .3 : .113;
-    const P = (a, b) => [cc[0] + r[0] * a * hw + u[0] * b * hh, cc[1] + r[1] * a * hw + u[1] * b * hh, cc[2] + r[2] * a * hw + u[2] * b * hh];
-    texQuad(certTex[hl.pic], [P(-1, -1), P(1, -1), P(1, 1), P(-1, 1)], 1.15);
-    gl.bindTexture(gl.TEXTURE_2D, atlasTex);
-  }
+  const showPic = (i, cc, hw, hh) => {
+    const P = (a, b, d) => [cc[0] + r[0] * a * hw + u[0] * b * hh + f[0] * (d || 0), cc[1] + r[1] * a * hw + u[1] * b * hh + f[1] * (d || 0), cc[2] + r[2] * a * hw + u[2] * b * hh + f[2] * (d || 0)];
+    const e = 1.045;
+    texQuad(goldTex, [P(-e, -e * 1.07, .004), P(e, -e * 1.07, .004), P(e, e * 1.07, .004), P(-e, e * 1.07, .004)], 1.0);
+    texQuad(certTex[i], [P(-1, -1), P(1, -1), P(1, 1), P(-1, 1)], 1.15);
+  };
+  if (hl && hl.pic != null && certTex[hl.pic] && h.inspect) showPic(hl.pic, at(.8, 0, 0), .42, .3);
+  else if (h.hover != null && certTex[h.hover]) showPic(h.hover, at(.7, 0, 0), .34, .24);
+  else if (hl && hl.pic != null && certTex[hl.pic]) showPic(hl.pic, at(.55, .24, -.18 + bob), .16, .113);
+  gl.bindTexture(gl.TEXTURE_2D, atlasTex);
 }
 
 // ---------------------------------------------------------------- frame
@@ -248,7 +312,7 @@ function draw(cam, hand, time) {
     if (d > 26 && (dx * fx + dz * fz) / d < -.25) continue;
     gl.bindVertexArray(q.vao); gl.drawArrays(gl.TRIANGLES, 0, q.n);
   }
-  drawNPCs(cam); drawPics(cam);
+  drawNPCs(cam); drawPics(cam); drawFX(cam, time || 0);
   if (hand) drawHeld(cam, hand);
 }
 function project(x, y, z) {
